@@ -278,7 +278,13 @@
         'pdf-b': { n: 240, i: 140, op: 'add-after-i', msg: 'Đã nạp VD PDF (b): n = 240, Thêm sau khối 140.' }
       };
 
-      let state = { tab: 'contiguous', op: 'add-after-i', n: 7, i: 3 };
+      const savedFs = window.osStore ? window.osStore.load('filesystem', null) : null;
+      let state = {
+        tab: (savedFs && TAB_META[savedFs.tab]) ? savedFs.tab : 'contiguous',
+        op: (savedFs && OPS[savedFs.op]) ? savedFs.op : 'add-after-i',
+        n: (savedFs && Number.isFinite(Number(savedFs.n))) ? Number(savedFs.n) : 7,
+        i: (savedFs && Number.isFinite(Number(savedFs.i))) ? Number(savedFs.i) : 3
+      };
       let frames = [];
       let stepIdx = 0;
       let timer = null;
@@ -942,6 +948,7 @@
       function rebuild() {
         stopTimer();
         clampInputs();
+        if (window.osStore) window.osStore.save('filesystem', state);
         frames = buildFrames();
         stepIdx = 0;
         renderTabs();

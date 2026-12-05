@@ -190,11 +190,26 @@
       // =====================================================
       const DOMAINS = ['D1', 'D2', 'D3'];
       const OBJECTS = ['F1', 'F2', 'F3', 'Printer', 'D1', 'D2', 'D3'];
+      const savedProt = window.osStore ? window.osStore.load('protection', null) : null;
+      let protReady = false;
       let matrix = {};
       let currentDomain = 'D1';
       let analyzeDomain = 'D1';
       let viewMode = 'matrix';
       let highlightCell = null; // [d, o]
+
+      function saveProtection() {
+        if (!protReady || !window.osStore || !matrix.D1) return;
+        window.osStore.save('protection', {
+          matrix, currentDomain, analyzeDomain, viewMode,
+          rsa: {
+            p: document.getElementById('rsa-p').value,
+            q: document.getElementById('rsa-q').value,
+            e: document.getElementById('rsa-e').value,
+            m: document.getElementById('rsa-m').value
+          }
+        });
+      }
 
       const stripFlag = (r) => r.replace(/[*+]$/, '');
       const ownerBaseRights = (obj) => obj === 'Printer' ? ['write'] : ['read', 'write', 'execute'];
@@ -325,6 +340,7 @@
         }
 
         renderDomainAnalyzer();
+        saveProtection();
       }
 
       // Analyze Direct Rights vs Potential (Opportunity) Rights for a Domain
@@ -548,7 +564,21 @@
 
       document.getElementById('acm-reset').addEventListener('click', resetMatrix);
       populateActionTargets();
-      resetMatrix();
+      if (savedProt && savedProt.matrix && savedProt.matrix.D1 && savedProt.matrix.D2 && savedProt.matrix.D3) {
+        matrix = savedProt.matrix;
+        currentDomain = DOMAINS.includes(savedProt.currentDomain) ? savedProt.currentDomain : 'D1';
+        analyzeDomain = DOMAINS.includes(savedProt.analyzeDomain) ? savedProt.analyzeDomain : currentDomain;
+        viewMode = ['matrix', 'acl', 'cap'].includes(savedProt.viewMode) ? savedProt.viewMode : 'matrix';
+        document.querySelectorAll('.v-btn').forEach(b => {
+          b.className = b.dataset.view === viewMode
+            ? 'v-btn px-2.5 py-1 rounded-lg font-bold bg-white text-[#4f46e5] shadow-xs'
+            : 'v-btn px-2.5 py-1 rounded-lg font-bold text-[#475569]';
+        });
+        setAcmBanner(`Đã khôi phục ma trận phân quyền (Miền hiện tại: ${currentDomain}).`, '#4f46e5');
+        renderAcm();
+      } else {
+        resetMatrix();
+      }
 
       // =====================================================
       // 2. RSA ENCRYPTION / DECRYPTION (BigInt)
@@ -605,6 +635,14 @@
           <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-950">4. Mã hóa: c = ${m}^${e} mod ${N} = <strong>${c.toString()}</strong></div>
           <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-950">5. Giải mã: m = ${c.toString()}^${d} mod ${N} = <strong>${mDec.toString()}</strong> (Khớp bản rõ ban đầu!)</div>
         `;
+        saveProtection();
+      }
+
+      if (savedProt && savedProt.rsa) {
+        if (savedProt.rsa.p !== undefined) document.getElementById('rsa-p').value = savedProt.rsa.p;
+        if (savedProt.rsa.q !== undefined) document.getElementById('rsa-q').value = savedProt.rsa.q;
+        if (savedProt.rsa.e !== undefined) document.getElementById('rsa-e').value = savedProt.rsa.e;
+        if (savedProt.rsa.m !== undefined) document.getElementById('rsa-m').value = savedProt.rsa.m;
       }
 
       document.getElementById('rsa-preset').addEventListener('change', (ev) => {
@@ -616,6 +654,7 @@
         runRSA();
       });
       document.getElementById('rsa-run').addEventListener('click', runRSA);
+      protReady = true;
       runRSA();
     })();
   </script>

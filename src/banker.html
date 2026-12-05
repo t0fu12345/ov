@@ -575,6 +575,7 @@
 
       function rebuild() {
         stopTimer();
+        if (window.osStore) window.osStore.save('banker', { mode, n, m, avail, alloc, maxM, reqPid, reqVec });
         frames = mode === 'safety' ? buildSafetyFrames(avail, alloc, maxM) : buildRequestFrames();
         stepIdx = 0;
         renderFrame();
@@ -671,7 +672,23 @@
         if (timer) { clearInterval(timer); timer = setInterval(stepNext, cfg.ms); }
       });
 
-      loadPreset('safe5');
+      const savedBanker = window.osStore ? window.osStore.load('banker', null) : null;
+      if (savedBanker && Array.isArray(savedBanker.avail) && Array.isArray(savedBanker.alloc) && Array.isArray(savedBanker.maxM)) {
+        n = Math.max(2, Math.min(6, Math.floor(Number(savedBanker.n) || savedBanker.alloc.length)));
+        m = Math.max(2, Math.min(4, Math.floor(Number(savedBanker.m) || savedBanker.avail.length)));
+        avail = savedBanker.avail.slice(0, m);
+        alloc = savedBanker.alloc.slice(0, n).map(r => r.slice(0, m));
+        maxM = savedBanker.maxM.slice(0, n).map(r => r.slice(0, m));
+        reqPid = Math.max(0, Math.min(n - 1, Math.floor(Number(savedBanker.reqPid) || 0)));
+        reqVec = Array.isArray(savedBanker.reqVec) ? savedBanker.reqVec.slice(0, m) : Array(m).fill(0);
+        while (reqVec.length < m) reqVec.push(0);
+        document.getElementById('proc-count').value = String(n);
+        document.getElementById('res-count').value = String(m);
+        renderInputs();
+        setMode(savedBanker.mode === 'request' ? 'request' : 'safety');
+      } else {
+        loadPreset('safe5');
+      }
     })();
   </script>
 </body>

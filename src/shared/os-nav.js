@@ -163,6 +163,22 @@
     return container;
   }
 
+  window.osStore = {
+    load: function (key, fallback) {
+      try {
+        const raw = window.localStorage.getItem('os_visual_' + key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch (_) {
+        return fallback;
+      }
+    },
+    save: function (key, value) {
+      try {
+        window.localStorage.setItem('os_visual_' + key, JSON.stringify(value));
+      } catch (_) {}
+    }
+  };
+
   window.showToast = function showToast(msg, duration) {
     if (!msg) return;
     const ms = typeof duration === 'number' && duration > 0 ? duration : 2800;

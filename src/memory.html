@@ -236,24 +236,50 @@
     (() => {
       const toast = (msg) => { if (typeof window.showToast === 'function') window.showToast(msg); };
 
+      const savedMem = window.osStore ? window.osStore.load('memory', null) : null;
+      let memReady = false;
+      let activeTab = (savedMem && ['contig', 'addr', 'page'].includes(savedMem.activeTab)) ? savedMem.activeTab : 'contig';
+
       // Main Tab Switcher
       const tabs = {
         contig: { btn: document.getElementById('m-tab-contig'), panel: document.getElementById('panel-contig') },
         addr:   { btn: document.getElementById('m-tab-addr'),   panel: document.getElementById('panel-addr') },
         page:   { btn: document.getElementById('m-tab-page'),   panel: document.getElementById('panel-page') }
       };
-      Object.entries(tabs).forEach(([k, { btn }]) => {
-        btn.addEventListener('click', () => {
-          Object.entries(tabs).forEach(([key, obj]) => {
-            const active = key === k;
-            obj.btn.setAttribute('aria-selected', String(active));
-            obj.btn.className = active
-              ? 'm-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold bg-white text-[#4f46e5] shadow-xs transition'
-              : 'm-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold text-[#475569] hover:text-[#0f172a] transition';
-            obj.panel.classList.toggle('hidden', !active);
-          });
+      function activateMemTab(k, persist = true) {
+        activeTab = k;
+        Object.entries(tabs).forEach(([key, obj]) => {
+          const active = key === k;
+          obj.btn.setAttribute('aria-selected', String(active));
+          obj.btn.className = active
+            ? 'm-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold bg-white text-[#4f46e5] shadow-xs transition'
+            : 'm-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold text-[#475569] hover:text-[#0f172a] transition';
+          obj.panel.classList.toggle('hidden', !active);
         });
+        if (persist) saveMemory();
+      }
+      Object.entries(tabs).forEach(([k, { btn }]) => {
+        btn.addEventListener('click', () => activateMemTab(k, true));
       });
+
+      function saveMemory() {
+        if (!memReady || !window.osStore || !Array.isArray(blocks) || blocks.length === 0) return;
+        window.osStore.save('memory', {
+          activeTab,
+          fitAlgo, blocks, procCounter,
+          addr: {
+            segS: document.getElementById('seg-s').value,
+            segD: document.getElementById('seg-d').value,
+            pgSize: document.getElementById('pg-size').value,
+            pgNum: document.getElementById('pg-num').value,
+            pgD: document.getElementById('pg-d').value,
+            tlbP: document.getElementById('tlb-p').value,
+            tlbTime: document.getElementById('tlb-time').value,
+            ramTime: document.getElementById('ram-time').value
+          },
+          prAlgo, prFrameCount, prRef
+        });
+      }
 
       // =====================================================
       // 1. CONTIGUOUS ALLOCATION (First / Best / Worst-fit)
@@ -350,6 +376,7 @@
 
         document.getElementById('contig-free-total').textContent = `${totalFree} KB`;
         document.getElementById('contig-max-hole').textContent = `${maxFree} KB`;
+        saveMemory();
       }
 
       document.querySelectorAll('.fit-btn').forEach(btn => {
@@ -370,7 +397,19 @@
         [212, 417, 112, 426].forEach(sz => allocateProcess(sz));
       });
       document.getElementById('contig-reset-btn').addEventListener('click', resetContig);
-      resetContig();
+      if (savedMem && Array.isArray(savedMem.blocks) && savedMem.blocks.length > 0) {
+        fitAlgo = ['first', 'best', 'worst'].includes(savedMem.fitAlgo) ? savedMem.fitAlgo : 'first';
+        blocks = savedMem.blocks;
+        procCounter = Math.max(1, Number(savedMem.procCounter) || 1);
+        document.querySelectorAll('.fit-btn').forEach(b => {
+          b.className = b.dataset.fit === fitAlgo
+            ? 'fit-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-[#4f46e5] shadow-xs'
+            : 'fit-btn px-3 py-1.5 rounded-lg text-xs font-bold text-[#475569]';
+        });
+        renderContig(`Đã khôi phục trạng thái cấp phát (${fitAlgo.toUpperCase()}) từ lần trước.`, '#4f46e5');
+      } else {
+        resetContig();
+      }
 
       // =====================================================
       // 2. ADDRESS TRANSLATION & EAT
@@ -408,6 +447,7 @@
           pgRes.className = 'p-3 rounded-xl border border-[#c7d2fe] bg-[#eef2ff] text-[#1e1b4b] font-mono-num text-xs sm:text-sm';
           pgRes.innerHTML = `Page ${p} → Frame f = ${f}<br/><strong>Physical = ${f} × ${pgSize} + ${pd} = ${f * pgSize + pd}</strong>`;
         }
+        saveMemory();
       }
 
       function updateEAT() {
@@ -419,8 +459,20 @@
         const miss = tlb + 2 * ram;
         const eat = p * hit + (1 - p) * miss;
         document.getElementById('eat-output').textContent = `EAT = ${eat.toFixed(1)} ns`;
+        saveMemory();
       }
 
+      if (savedMem && savedMem.addr) {
+        const a = savedMem.addr;
+        if (a.segS !== undefined) document.getElementById('seg-s').value = a.segS;
+        if (a.segD !== undefined) document.getElementById('seg-d').value = a.segD;
+        if (a.pgSize !== undefined) document.getElementById('pg-size').value = a.pgSize;
+        if (a.pgNum !== undefined) document.getElementById('pg-num').value = a.pgNum;
+        if (a.pgD !== undefined) document.getElementById('pg-d').value = a.pgD;
+        if (a.tlbP !== undefined) document.getElementById('tlb-p').value = a.tlbP;
+        if (a.tlbTime !== undefined) document.getElementById('tlb-time').value = a.tlbTime;
+        if (a.ramTime !== undefined) document.getElementById('ram-time').value = a.ramTime;
+      }
       ['seg-s', 'seg-d', 'pg-size', 'pg-num', 'pg-d'].forEach(id => document.getElementById(id).addEventListener('input', updateTranslation));
       ['tlb-p', 'tlb-time', 'ram-time'].forEach(id => document.getElementById(id).addEventListener('input', updateEAT));
       updateTranslation();
@@ -429,9 +481,16 @@
       // =====================================================
       // 3. PAGE REPLACEMENT (FIFO / LRU / OPT)
       // =====================================================
-      let prAlgo = 'fifo';
-      let prRef = [7, 0, 1, 2, 0, 3, 0, 4, 2, 3, 0, 3, 2];
-      let prFrameCount = 3;
+      let prAlgo = (savedMem && ['fifo', 'lru', 'opt'].includes(savedMem.prAlgo)) ? savedMem.prAlgo : 'fifo';
+      let prRef = (savedMem && Array.isArray(savedMem.prRef) && savedMem.prRef.length >= 2) ? savedMem.prRef : [7, 0, 1, 2, 0, 3, 0, 4, 2, 3, 0, 3, 2];
+      let prFrameCount = (savedMem && [3, 4, 5].includes(Number(savedMem.prFrameCount))) ? Number(savedMem.prFrameCount) : 3;
+      document.getElementById('pr-frames').value = String(prFrameCount);
+      document.getElementById('pr-ref-input').value = prRef.join(', ');
+      document.querySelectorAll('.pr-btn').forEach(b => {
+        b.className = b.dataset.pr === prAlgo
+          ? 'pr-btn px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold bg-white text-[#4f46e5] shadow-xs'
+          : 'pr-btn px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold text-[#475569]';
+      });
       let prSteps = [];
       let prIdx = 0;
       let prTimer = null;
@@ -562,6 +621,7 @@
 
       function rebuildPr() {
         stopPrTimer();
+        saveMemory();
         prSteps = simulatePageReplacement();
         prIdx = 0;
         renderPr();
@@ -575,7 +635,9 @@
               ? 'pr-btn px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold bg-white text-[#4f46e5] shadow-xs'
               : 'pr-btn px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold text-[#475569]';
           });
-          rebuildPr();
+          memReady = true;
+      rebuildPr();
+      activateMemTab(activeTab, false);
         });
       });
 
@@ -584,14 +646,18 @@
         const s = e.target.value === 'belady' ? '1, 2, 3, 4, 1, 2, 5, 1, 2, 3, 4, 5' : '7, 0, 1, 2, 0, 3, 0, 4, 2, 3, 0, 3, 2';
         document.getElementById('pr-ref-input').value = s;
         prRef = s.split(',').map(x => Number(x.trim())).filter(n => !isNaN(n));
-        rebuildPr();
+        memReady = true;
+      rebuildPr();
+      activateMemTab(activeTab, false);
       });
 
       document.getElementById('pr-apply-ref').addEventListener('click', () => {
         const arr = document.getElementById('pr-ref-input').value.split(/[\s,]+/).map(Number).filter(n => !isNaN(n));
         if (arr.length < 2 || arr.length > 20) { toast('Nhập từ 2 đến 20 số trang.'); return; }
         prRef = arr;
-        rebuildPr();
+        memReady = true;
+      rebuildPr();
+      activateMemTab(activeTab, false);
       });
 
       document.getElementById('pr-play').addEventListener('click', () => {
@@ -610,7 +676,9 @@
       document.getElementById('pr-end').addEventListener('click', () => { stopPrTimer(); prIdx = Math.max(0, prSteps.length - 1); renderPr(); });
       document.getElementById('pr-reset').addEventListener('click', () => { stopPrTimer(); prIdx = 0; renderPr(); });
 
+      memReady = true;
       rebuildPr();
+      activateMemTab(activeTab, false);
     })();
   </script>
 </body>

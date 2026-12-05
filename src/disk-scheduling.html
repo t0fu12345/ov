@@ -191,14 +191,28 @@
         return el;
       };
 
-      let algo = 'fcfs';
-      let head = 53;
-      let maxCyl = 199;
-      let dir = 'up';
-      let queue = [98, 183, 37, 122, 14, 124, 65, 67];
+      const savedDisk = window.osStore ? window.osStore.load('disk', null) : null;
+      let algo = (savedDisk && ['fcfs', 'sstf', 'scan', 'cscan', 'look', 'clook'].includes(savedDisk.algo)) ? savedDisk.algo : 'fcfs';
+      let head = (savedDisk && Number.isFinite(Number(savedDisk.head))) ? Number(savedDisk.head) : 53;
+      let maxCyl = (savedDisk && Number.isFinite(Number(savedDisk.maxCyl))) ? Number(savedDisk.maxCyl) : 199;
+      let dir = (savedDisk && (savedDisk.dir === 'up' || savedDisk.dir === 'down')) ? savedDisk.dir : 'up';
+      let queue = (savedDisk && Array.isArray(savedDisk.queue) && savedDisk.queue.length > 0) ? savedDisk.queue : [98, 183, 37, 122, 14, 124, 65, 67];
       let seq = [];
       let curIdx = 0;
       let timer = null;
+
+      function saveDisk() {
+        if (!window.osStore) return;
+        window.osStore.save('disk', {
+          algo, head, maxCyl, dir, queue,
+          perf: {
+            seek: document.getElementById('perf-seek').value,
+            rpm: document.getElementById('perf-rpm').value,
+            size: document.getElementById('perf-size').value,
+            rate: document.getElementById('perf-rate').value
+          }
+        });
+      }
 
       function computeSequence() {
         const clean = queue.filter(x => x >= 0 && x <= maxCyl);
@@ -369,6 +383,7 @@
           <div>Transfer Time = <strong>${transferMs.toFixed(3)} ms</strong></div>
           <div>Avg I/O Time = <strong>${totalMs.toFixed(2)} ms</strong></div>
         `;
+        saveDisk();
       }
 
       function stopTimer() {
@@ -379,8 +394,14 @@
 
       function rebuild() {
         stopTimer();
+        saveDisk();
         seq = computeSequence();
         curIdx = 0;
+        document.querySelectorAll('.d-algo').forEach(b => {
+          b.className = b.dataset.algo === algo
+            ? 'd-algo px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-[#4f46e5] shadow-xs'
+            : 'd-algo px-3 py-1.5 rounded-lg text-xs font-bold text-[#475569]';
+        });
         document.querySelectorAll('#disk-compare-tbody tr[data-algo-row]').forEach(tr => {
           const active = tr.dataset.algoRow === algo;
           tr.className = active
@@ -437,6 +458,16 @@
       document.getElementById('d-reset').addEventListener('click', () => { stopTimer(); curIdx = 0; renderChart(); });
 
       ['perf-seek', 'perf-rpm', 'perf-size', 'perf-rate'].forEach(id => document.getElementById(id).addEventListener('input', updatePerf));
+      document.getElementById('d-head').value = head;
+      document.getElementById('d-max').value = maxCyl;
+      document.getElementById('d-dir').value = dir;
+      document.getElementById('d-queue').value = queue.join(', ');
+      if (savedDisk && savedDisk.perf) {
+        if (savedDisk.perf.seek !== undefined) document.getElementById('perf-seek').value = savedDisk.perf.seek;
+        if (savedDisk.perf.rpm !== undefined) document.getElementById('perf-rpm').value = savedDisk.perf.rpm;
+        if (savedDisk.perf.size !== undefined) document.getElementById('perf-size').value = savedDisk.perf.size;
+        if (savedDisk.perf.rate !== undefined) document.getElementById('perf-rate').value = savedDisk.perf.rate;
+      }
       updatePerf();
       rebuild();
     })();

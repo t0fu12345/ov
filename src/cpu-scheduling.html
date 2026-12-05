@@ -417,9 +417,13 @@
         5: { ms: 120, label: '2.5x' }
       };
 
-      let processes = PRESETS.standard.map((p, idx) => ({ ...p, colorIdx: idx }));
-      let currentAlgo = 'fcfs';
-      let quantum = 2;
+      const savedCpu = window.osStore ? window.osStore.load('cpu', null) : null;
+      let processes = (savedCpu && Array.isArray(savedCpu.processes) && savedCpu.processes.length >= 2)
+        ? savedCpu.processes
+        : PRESETS.standard.map((p, idx) => ({ ...p, colorIdx: idx }));
+      let currentAlgo = (savedCpu && ALGO_META[savedCpu.currentAlgo]) ? savedCpu.currentAlgo : 'fcfs';
+      let quantum = (savedCpu && Number.isFinite(Number(savedCpu.quantum))) ? Math.max(1, Math.min(10, Math.floor(Number(savedCpu.quantum)))) : 2;
+      document.getElementById('quantum-input').value = quantum;
       let frames = [];
       let totalTime = 0;
       let stepIdx = 0;
@@ -918,6 +922,7 @@
 
       function rebuild() {
         stopTimer();
+        if (window.osStore) window.osStore.save('cpu', { processes, currentAlgo, quantum });
         const sim = simulateSchedule();
         frames = sim.frames;
         totalTime = sim.totalTime;
