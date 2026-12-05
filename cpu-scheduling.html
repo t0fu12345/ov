@@ -1,0 +1,1028 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>1. Lập lịch CPU & Gantt Chart — OS Visual Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="shared/common.css" />
+  <style>
+    .font-mono-num {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+    .idle-hatch {
+      background-image: repeating-linear-gradient(
+        -45deg,
+        #f1f5f9,
+        #f1f5f9 6px,
+        #e2e8f0 6px,
+        #e2e8f0 12px
+      );
+    }
+    .gantt-block-enter {
+      animation: ganttPop 0.18s ease-out;
+    }
+    @keyframes ganttPop {
+      from { opacity: 0.55; transform: scaleX(0.92); transform-origin: left center; }
+      to { opacity: 1; transform: scaleX(1); transform-origin: left center; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .gantt-block-enter { animation: none; }
+    }
+  </style>
+</head>
+<body data-page="cpu" class="min-h-screen flex flex-col">
+  <div id="os-nav"></div>
+
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 space-y-4">
+    <!-- Top Header + Algorithm Selector -->
+    <section class="dsa-card p-4 space-y-3">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="px-2 py-0.5 rounded bg-[#eef2ff] text-[#4f46e5] font-mono-num text-[11px] font-bold">CHƯƠNG 2</span>
+            <span class="text-xs font-medium text-[#64748b]">Số nhỏ hơn = Độ ưu tiên cao hơn</span>
+          </div>
+          <h1 class="text-xl sm:text-2xl font-extrabold text-[#0f172a] mt-0.5">Lập lịch CPU &amp; Biểu đồ Gantt</h1>
+        </div>
+
+        <!-- Presets + Quantum -->
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="flex items-center gap-1.5">
+            <label for="preset-select" class="text-xs font-semibold text-[#64748b]">Đề mẫu</label>
+            <select id="preset-select" class="min-h-[38px] px-2.5 py-1 text-xs sm:text-sm font-semibold bg-[#f8fafc] border border-[#cbd5e1] rounded-lg text-[#0f172a]">
+              <option value="standard">Mẫu chuẩn (SRTF / RR)</option>
+              <option value="rr-priority">RR + Độ ưu tiên (Cùng Priority)</option>
+              <option value="convoy">Hiệu ứng đoàn xe (FCFS)</option>
+              <option value="idle">Có khoảng CPU rảnh (IDLE)</option>
+            </select>
+          </div>
+
+          <div id="quantum-wrap" class="hidden items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-200">
+            <label for="quantum-input" class="text-xs font-bold text-amber-900">Quantum q =</label>
+            <input id="quantum-input" type="number" min="1" max="10" value="2" class="font-mono-num w-14 h-7 px-1.5 text-sm font-bold text-center bg-white border border-amber-300 rounded-md text-[#0f172a]" />
+          </div>
+
+          <button id="toggle-editor-btn" type="button" class="dsa-btn text-xs sm:text-sm" aria-expanded="false">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+            <span>Sửa tiến trình</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 7 Algorithm Buttons with Non-preemptive vs Preemptive Badges -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2" role="group" aria-label="Chọn thuật toán lập lịch CPU">
+        <button type="button" data-algo="fcfs" class="algo-btn text-left p-2.5 rounded-xl border transition flex flex-col gap-1">
+          <span class="font-bold text-xs sm:text-sm">FCFS</span>
+          <span class="badge-mode inline-flex self-start px-1.5 py-0.5 rounded text-[10px] font-bold">Độc quyền</span>
+        </button>
+        <button type="button" data-algo="sjf" class="algo-btn text-left p-2.5 rounded-xl border transition flex flex-col gap-1">
+          <span class="font-bold text-xs sm:text-sm">SJF</span>
+          <span class="badge-mode inline-flex self-start px-1.5 py-0.5 rounded text-[10px] font-bold">Độc quyền</span>
+        </button>
+        <button type="button" data-algo="srtf" class="algo-btn text-left p-2.5 rounded-xl border transition flex flex-col gap-1">
+          <span class="font-bold text-xs sm:text-sm">SRTF</span>
+          <span class="badge-mode inline-flex self-start px-1.5 py-0.5 rounded text-[10px] font-bold">Trưng dụng</span>
+        </button>
+        <button type="button" data-algo="rr" class="algo-btn text-left p-2.5 rounded-xl border transition flex flex-col gap-1">
+          <span class="font-bold text-xs sm:text-sm">Round-Robin</span>
+          <span class="badge-mode inline-flex self-start px-1.5 py-0.5 rounded text-[10px] font-bold">Trưng dụng</span>
+        </button>
+        <button type="button" data-algo="priority-np" class="algo-btn text-left p-2.5 rounded-xl border transition flex flex-col gap-1">
+          <span class="font-bold text-xs sm:text-sm">Priority (NP)</span>
+          <span class="badge-mode inline-flex self-start px-1.5 py-0.5 rounded text-[10px] font-bold">Độc quyền</span>
+        </button>
+        <button type="button" data-algo="priority-p" class="algo-btn text-left p-2.5 rounded-xl border transition flex flex-col gap-1">
+          <span class="font-bold text-xs sm:text-sm">Priority (P)</span>
+          <span class="badge-mode inline-flex self-start px-1.5 py-0.5 rounded text-[10px] font-bold">Trưng dụng</span>
+        </button>
+        <button type="button" data-algo="rr-priority" class="algo-btn text-left p-2.5 rounded-xl border transition flex flex-col gap-1">
+          <span class="font-bold text-xs sm:text-sm">RR + Priority</span>
+          <span class="badge-mode inline-flex self-start px-1.5 py-0.5 rounded text-[10px] font-bold">Đặc biệt · Trưng dụng</span>
+        </button>
+      </div>
+
+      <!-- Collapsible Process Editor -->
+      <div id="process-editor" class="hidden pt-3 border-t border-[#e2e8f0] space-y-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-xs font-semibold text-[#475569]">Chỉnh sửa trực tiếp AT (Arrival Time), BT (Burst Time), Priority (nhỏ = ưu tiên cao)</span>
+          <button id="add-proc-btn" type="button" class="dsa-btn text-xs !min-h-[34px] !py-1 !px-2.5 text-[#4f46e5] border-[#c7d2fe] bg-[#eef2ff]">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+            <span>Thêm tiến trình</span>
+          </button>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs sm:text-sm border-collapse">
+            <thead>
+              <tr class="text-left text-[#64748b] border-b border-[#e2e8f0]">
+                <th class="py-1.5 px-2 font-semibold">PID</th>
+                <th class="py-1.5 px-2 font-semibold">Arrival Time (AT)</th>
+                <th class="py-1.5 px-2 font-semibold">Burst Time (BT)</th>
+                <th class="py-1.5 px-2 font-semibold">Priority</th>
+                <th class="py-1.5 px-2 text-right font-semibold">Xóa</th>
+              </tr>
+            </thead>
+            <tbody id="editor-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Playback Bar -->
+      <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[#e2e8f0]">
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btn-play" type="button" class="dsa-btn dsa-btn-primary">
+            <svg id="play-icon" width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+            <span id="play-label">Chạy</span>
+          </button>
+          <button id="btn-prev" type="button" class="dsa-btn">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polygon points="19 20 9 12 19 4 19 20"/><line x1="5" y1="19" x2="5" y2="5"/></svg>
+            <span class="hidden sm:inline">Lùi</span>
+          </button>
+          <button id="btn-step" type="button" class="dsa-btn">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19"/></svg>
+            <span>Từng bước</span>
+          </button>
+          <button id="btn-end" type="button" class="dsa-btn">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="13 17 18 12 13 7"/><polyline points="6 17 11 12 6 7"/></svg>
+            <span>Xem kết quả</span>
+          </button>
+          <button id="btn-reset" type="button" class="dsa-btn">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+            <span class="hidden sm:inline">Đặt lại</span>
+          </button>
+        </div>
+
+        <div class="flex items-center gap-2.5">
+          <span class="text-xs font-semibold text-[#64748b] uppercase tracking-wide">Tốc độ</span>
+          <input id="speed-slider" type="range" min="1" max="5" step="1" value="3" class="w-24 accent-[#4f46e5] cursor-pointer" aria-label="Tốc độ mô phỏng" />
+          <span id="speed-label" class="font-mono-num text-xs font-semibold text-[#0f172a] w-9">1.0x</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- MAIN STAGE: 3/4 Gantt Chart (lg:col-span-9) + 1/4 Track Ready Queue (lg:col-span-3) -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+      <!-- LEFT 3/4: GANTT CHART -->
+      <div class="lg:col-span-9 dsa-card p-4 sm:p-5 flex flex-col justify-between gap-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="dsa-step-banner flex-1 min-w-[220px]">
+            <span id="banner-dot" class="w-2.5 h-2.5 rounded-full bg-[#4f46e5] shrink-0"></span>
+            <span id="banner-text">Nhấn Chạy hoặc Từng bước để vẽ biểu đồ Gantt theo thời gian t.</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="clock-badge" class="font-mono-num text-xs font-bold px-2.5 py-1.5 rounded-lg bg-[#0f172a] text-white">t = 0</span>
+            <span id="step-counter" class="font-mono-num text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-[#f1f5f9] text-[#475569]">0 / 0</span>
+          </div>
+        </div>
+
+        <!-- Gantt Timeline Track -->
+        <div class="rounded-xl bg-[#f8fafc] border border-[#e2e8f0] p-4 space-y-3 overflow-x-auto">
+          <div class="flex items-center justify-between text-xs text-[#64748b]">
+            <span class="font-bold text-[#0f172a] uppercase tracking-wider">Biểu đồ Gantt (Timeline CPU)</span>
+            <span id="algo-rule-pill" class="font-mono-num text-[11px] font-semibold px-2 py-0.5 rounded bg-white border border-[#e2e8f0] text-[#475569]">FCFS • Độc quyền</span>
+          </div>
+
+          <div id="gantt-wrapper" class="min-w-[540px] pt-2 pb-1">
+            <!-- Bars row -->
+            <div id="gantt-bars" class="relative h-16 w-full rounded-lg bg-white border border-[#cbd5e1] flex overflow-hidden"></div>
+            <!-- Ticks row -->
+            <div id="gantt-ticks" class="relative h-6 w-full mt-1"></div>
+          </div>
+
+          <!-- Compact PID Color Legend -->
+          <div id="pid-legend" class="flex flex-wrap items-center gap-3 pt-1 border-t border-[#e2e8f0] text-xs"></div>
+        </div>
+      </div>
+
+      <!-- RIGHT 1/4: TRACK READY QUEUE -->
+      <aside class="lg:col-span-3 dsa-card p-4 flex flex-col justify-between gap-3">
+        <div class="space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-extrabold text-[#0f172a]">Track Ready Queue</h2>
+            <span id="rq-count" class="font-mono-num text-[11px] font-bold px-2 py-0.5 rounded bg-[#eef2ff] text-[#4f46e5]">0 chờ</span>
+          </div>
+
+          <!-- CPU Running Box -->
+          <div class="rounded-xl border border-[#e2e8f0] bg-[#f8fafc] p-3 space-y-1.5">
+            <div class="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-[#64748b]">
+              <span>Đang chiếm CPU</span>
+              <span id="cpu-q-pill" class="hidden font-mono-num px-1.5 py-0.5 rounded bg-amber-100 text-amber-800">q = 2</span>
+            </div>
+            <div id="cpu-slot" class="min-h-[48px] rounded-lg border border-dashed border-[#cbd5e1] bg-white flex items-center justify-center text-xs font-mono-num text-[#94a3b8]">
+              IDLE
+            </div>
+          </div>
+
+          <!-- Ready Queue List -->
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-[#64748b]">
+              <span>Hàng đợi sẵn sàng</span>
+              <span class="font-mono-num text-[10px]">Đầu → Cuối</span>
+            </div>
+            <div id="rq-list" class="min-h-[120px] max-h-[210px] overflow-y-auto space-y-1.5 pr-0.5">
+              <div class="text-xs text-[#94a3b8] font-mono-num py-6 text-center">— Rỗng —</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Done Processes Strip -->
+        <div class="pt-2.5 border-t border-[#e2e8f0] space-y-1.5">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-[#64748b] block">Đã hoàn tất (Done)</span>
+          <div id="done-list" class="flex flex-wrap gap-1.5 min-h-[28px]">
+            <span class="text-xs font-mono-num text-[#94a3b8]">—</span>
+          </div>
+        </div>
+      </aside>
+    </section>
+
+    <!-- BOTTOM FULL-WIDTH: WT & TAT METRICS TABLE + KPIs -->
+    <section class="dsa-card p-4 sm:p-5 space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div>
+          <h2 class="text-base sm:text-lg font-extrabold text-[#0f172a]">Bảng tính Thời gian hoàn thành (TAT) &amp; Thời gian chờ (WT)</h2>
+          <p class="font-mono-num text-xs text-[#64748b] mt-0.5">TAT = CT - AT &nbsp;·&nbsp; WT = TAT - BT</p>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          <div class="px-3 py-2 rounded-xl bg-[#eef2ff] border border-[#c7d2fe]">
+            <div class="text-[10px] font-bold uppercase text-[#4f46e5]">Avg WT</div>
+            <div id="kpi-wt" class="font-mono-num text-base font-extrabold text-[#0f172a]">—</div>
+          </div>
+          <div class="px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-200">
+            <div class="text-[10px] font-bold uppercase text-emerald-700">Avg TAT</div>
+            <div id="kpi-tat" class="font-mono-num text-base font-extrabold text-[#0f172a]">—</div>
+          </div>
+          <div class="px-3 py-2 rounded-xl bg-sky-50 border border-sky-200">
+            <div class="text-[10px] font-bold uppercase text-sky-700">CPU Util</div>
+            <div id="kpi-util" class="font-mono-num text-base font-extrabold text-[#0f172a]">—</div>
+          </div>
+          <div class="px-3 py-2 rounded-xl bg-amber-50 border border-amber-200">
+            <div class="text-[10px] font-bold uppercase text-amber-800">Throughput</div>
+            <div id="kpi-tp" class="font-mono-num text-base font-extrabold text-[#0f172a]">—</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-xs sm:text-sm border-collapse">
+          <thead>
+            <tr class="bg-[#f8fafc] text-[#475569] border-y border-[#e2e8f0] text-left">
+              <th class="py-2.5 px-3 font-bold">PID</th>
+              <th class="py-2.5 px-3 font-bold">AT</th>
+              <th class="py-2.5 px-3 font-bold">BT</th>
+              <th class="py-2.5 px-3 font-bold">Priority</th>
+              <th class="py-2.5 px-3 font-bold">CT (Kết thúc)</th>
+              <th class="py-2.5 px-3 font-bold">TAT = CT − AT</th>
+              <th class="py-2.5 px-3 font-bold">WT = TAT − BT</th>
+            </tr>
+          </thead>
+          <tbody id="metrics-tbody" class="divide-y divide-[#e2e8f0]"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- COMPACT REFERENCE NOTE (MATCHING USER SCREENSHOT) -->
+    <section class="dsa-card p-4 sm:p-5 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-sm sm:text-base font-extrabold text-[#0f172a]">Ghi chú nhanh: Độc quyền (Non-preemptive) vs Trưng dụng (Preemptive)</h2>
+        <div class="flex flex-wrap gap-1.5 text-[11px] font-medium">
+          <span class="px-2 py-0.5 rounded bg-rose-50 text-rose-700">Convoy Effect: FCFS</span>
+          <span class="px-2 py-0.5 rounded bg-amber-50 text-amber-800">Starvation → Aging: SJF / Priority</span>
+          <span class="px-2 py-0.5 rounded bg-indigo-50 text-indigo-700">q lớn → FCFS · q nhỏ → nhiều Context Switch</span>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-xs border-collapse">
+          <thead>
+            <tr class="text-left text-[#64748b] border-b border-[#e2e8f0]">
+              <th class="py-2 px-2.5 font-bold">Thuật toán</th>
+              <th class="py-2 px-2.5 font-bold">Độc quyền (Non-preemptive)</th>
+              <th class="py-2 px-2.5 font-bold">Trưng dụng (Preemptive)</th>
+              <th class="py-2 px-2.5 font-bold">Bản chất ngắn gọn</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-[#e2e8f0] text-[#334155]">
+            <tr>
+              <td class="py-2 px-2.5 font-bold text-[#0f172a]">FCFS</td>
+              <td class="py-2 px-2.5"><span class="px-2 py-0.5 rounded bg-sky-50 text-sky-700 font-bold">Có</span></td>
+              <td class="py-2 px-2.5 text-[#94a3b8]">Không</td>
+              <td class="py-2 px-2.5">Đến trước chạy trước cho đến khi kết thúc hẳn, không ngắt ngang.</td>
+            </tr>
+            <tr>
+              <td class="py-2 px-2.5 font-bold text-[#0f172a]">SJF</td>
+              <td class="py-2 px-2.5"><span class="px-2 py-0.5 rounded bg-sky-50 text-sky-700 font-bold">Có</span></td>
+              <td class="py-2 px-2.5 text-[#94a3b8]">Không</td>
+              <td class="py-2 px-2.5">Đã chọn tiến trình Burst Time ngắn nhất thì chạy xong mới xét tiếp.</td>
+            </tr>
+            <tr>
+              <td class="py-2 px-2.5 font-bold text-[#0f172a]">SRTF</td>
+              <td class="py-2 px-2.5 text-[#94a3b8]">Không</td>
+              <td class="py-2 px-2.5"><span class="px-2 py-0.5 rounded bg-violet-50 text-violet-700 font-bold">Có</span></td>
+              <td class="py-2 px-2.5">SJF phiên bản Preemptive — ngắt ngay nếu có tiến trình mới đến có thời gian còn lại ngắn hơn.</td>
+            </tr>
+            <tr>
+              <td class="py-2 px-2.5 font-bold text-[#0f172a]">Round-Robin (RR)</td>
+              <td class="py-2 px-2.5 text-[#94a3b8]">Không</td>
+              <td class="py-2 px-2.5"><span class="px-2 py-0.5 rounded bg-violet-50 text-violet-700 font-bold">Có</span></td>
+              <td class="py-2 px-2.5">Dùng ngắt đồng hồ (Timer interrupt) thu hồi CPU mỗi khi hết lượng tử <span class="font-mono-num font-bold">q</span>.</td>
+            </tr>
+            <tr>
+              <td class="py-2 px-2.5 font-bold text-[#0f172a]">Priority Scheduling</td>
+              <td class="py-2 px-2.5"><span class="px-2 py-0.5 rounded bg-sky-50 text-sky-700 font-bold">Có (dạng 1)</span></td>
+              <td class="py-2 px-2.5"><span class="px-2 py-0.5 rounded bg-violet-50 text-violet-700 font-bold">Có (dạng 2)</span></td>
+              <td class="py-2 px-2.5">Dạng 1 chạy hết mới đổi; dạng 2 ngắt ngay khi có tiến trình mới ưu tiên cao hơn (số nhỏ hơn).</td>
+            </tr>
+            <tr class="bg-indigo-50/40">
+              <td class="py-2 px-2.5 font-bold text-[#0f172a]">RR + Priority <span class="ml-1 px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-700 text-[10px] font-bold">Đặc biệt</span></td>
+              <td class="py-2 px-2.5 text-[#94a3b8]">Không</td>
+              <td class="py-2 px-2.5"><span class="px-2 py-0.5 rounded bg-violet-50 text-violet-700 font-bold">Có</span></td>
+              <td class="py-2 px-2.5">Luôn chọn tiến trình có độ ưu tiên cao nhất (số nhỏ nhất); các tiến trình <strong>cùng độ ưu tiên</strong> chia sẻ CPU luân phiên kiểu Round-Robin theo lượng tử <span class="font-mono-num font-bold">q</span>, và bị ngắt ngay nếu có tiến trình mới ưu tiên cao hơn đến.</td>
+            </tr>
+            <tr>
+              <td class="py-2 px-2.5 font-bold text-[#0f172a]">Multilevel Feedback Queue</td>
+              <td class="py-2 px-2.5 text-[#94a3b8]">Không</td>
+              <td class="py-2 px-2.5"><span class="px-2 py-0.5 rounded bg-violet-50 text-violet-700 font-bold">Có</span></td>
+              <td class="py-2 px-2.5">Tiến trình bị ngắt khi hết quantum ở hàng đợi trên sẽ bị đẩy xuống hàng đợi dưới.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script src="shared/os-nav.js"></script>
+  <script>
+    (() => {
+      const toast = (msg) => { if (typeof window.showToast === 'function') window.showToast(msg); };
+
+      const PID_COLORS = [
+        { bg: '#4f46e5', soft: '#eef2ff', border: '#a5b4fc', text: '#ffffff', ink: '#3730a3' },
+        { bg: '#0ea5e9', soft: '#e0f2fe', border: '#7dd3fc', text: '#ffffff', ink: '#0369a1' },
+        { bg: '#10b981', soft: '#d1fae5', border: '#6ee7b7', text: '#ffffff', ink: '#047857' },
+        { bg: '#f59e0b', soft: '#fef3c7', border: '#fcd34d', text: '#ffffff', ink: '#b45309' },
+        { bg: '#7c3aed', soft: '#ede9fe', border: '#c4b5fd', text: '#ffffff', ink: '#6d28d9' },
+        { bg: '#f43f5e', soft: '#ffe4e6', border: '#fda4af', text: '#ffffff', ink: '#be123c' },
+        { bg: '#0f766e', soft: '#ccfbf1', border: '#5eead4', text: '#ffffff', ink: '#115e59' }
+      ];
+
+      const PRESETS = {
+        standard: [
+          { id: 'P1', at: 0, bt: 8, pr: 3 },
+          { id: 'P2', at: 1, bt: 4, pr: 1 },
+          { id: 'P3', at: 2, bt: 9, pr: 4 },
+          { id: 'P4', at: 3, bt: 5, pr: 2 }
+        ],
+        'rr-priority': [
+          { id: 'P1', at: 0, bt: 4, pr: 3 },
+          { id: 'P2', at: 0, bt: 5, pr: 2 },
+          { id: 'P3', at: 0, bt: 6, pr: 2 },
+          { id: 'P4', at: 3, bt: 3, pr: 1 },
+          { id: 'P5', at: 4, bt: 3, pr: 2 }
+        ],
+        convoy: [
+          { id: 'P1', at: 0, bt: 12, pr: 3 },
+          { id: 'P2', at: 1, bt: 2, pr: 1 },
+          { id: 'P3', at: 2, bt: 1, pr: 2 },
+          { id: 'P4', at: 3, bt: 2, pr: 4 }
+        ],
+        idle: [
+          { id: 'P1', at: 0, bt: 3, pr: 2 },
+          { id: 'P2', at: 5, bt: 4, pr: 1 },
+          { id: 'P3', at: 6, bt: 2, pr: 3 }
+        ]
+      };
+
+      const ALGO_META = {
+        'fcfs': { label: 'FCFS • Độc quyền', preemptive: false },
+        'sjf': { label: 'SJF • Độc quyền', preemptive: false },
+        'srtf': { label: 'SRTF • Trưng dụng', preemptive: true },
+        'rr': { label: 'Round-Robin • Trưng dụng', preemptive: true },
+        'priority-np': { label: 'Priority (NP) • Độc quyền', preemptive: false },
+        'priority-p': { label: 'Priority (P) • Trưng dụng', preemptive: true },
+        'rr-priority': { label: 'RR + Priority • Trưng dụng', preemptive: true }
+      };
+
+      const usesQuantum = (algo = currentAlgo) => algo === 'rr' || algo === 'rr-priority';
+      const usesPriority = (algo = currentAlgo) => algo.startsWith('priority') || algo === 'rr-priority';
+
+      const SPEED_MAP = {
+        1: { ms: 950, label: '0.5x' },
+        2: { ms: 650, label: '0.75x' },
+        3: { ms: 420, label: '1.0x' },
+        4: { ms: 240, label: '1.5x' },
+        5: { ms: 120, label: '2.5x' }
+      };
+
+      let processes = PRESETS.standard.map((p, idx) => ({ ...p, colorIdx: idx }));
+      let currentAlgo = 'fcfs';
+      let quantum = 2;
+      let frames = [];
+      let totalTime = 0;
+      let stepIdx = 0;
+      let timer = null;
+
+      function getColor(pid) {
+        const p = processes.find(x => x.id === pid);
+        return PID_COLORS[(p ? p.colorIdx : 0) % PID_COLORS.length];
+      }
+
+      // Deterministic Tick-by-Tick CPU Scheduler
+      function simulateSchedule() {
+        const list = processes.map((p, idx) => ({
+          id: p.id,
+          at: Math.max(0, Math.floor(Number(p.at) || 0)),
+          bt: Math.max(1, Math.floor(Number(p.bt) || 1)),
+          pr: Math.max(1, Math.floor(Number(p.pr) || 1)),
+          rem: Math.max(1, Math.floor(Number(p.bt) || 1)),
+          order: idx,
+          ct: null
+        }));
+
+        const n = list.length;
+        if (n === 0) return { frames: [], totalTime: 0 };
+
+        const qVal = Math.max(1, Math.floor(Number(quantum) || 2));
+        const ready = [];
+        const done = [];
+        const gantt = [];
+        const outFrames = [];
+
+        let curr = null;
+        let qLeft = 0;
+        let t = 0;
+
+        const sortReadyForDisplay = () => {
+          if (currentAlgo === 'sjf' || currentAlgo === 'srtf') {
+            return [...ready].sort((a, b) => (a.rem - b.rem) || (a.at - b.at) || (a.order - b.order));
+          }
+          if (currentAlgo === 'priority-np' || currentAlgo === 'priority-p') {
+            return [...ready].sort((a, b) => (a.pr - b.pr) || (a.at - b.at) || (a.order - b.order));
+          }
+          if (currentAlgo === 'rr-priority') {
+            return [...ready].sort((a, b) => a.pr - b.pr);
+          }
+          return [...ready];
+        };
+
+        const pickNextFromReady = () => {
+          if (ready.length === 0) return null;
+          if (currentAlgo === 'fcfs' || currentAlgo === 'rr') {
+            return ready.shift();
+          }
+          let bestIdx = 0;
+          for (let i = 1; i < ready.length; i++) {
+            const a = ready[i], b = ready[bestIdx];
+            if (currentAlgo === 'sjf' || currentAlgo === 'srtf') {
+              if (a.rem < b.rem || (a.rem === b.rem && (a.at < b.at || (a.at === b.at && a.order < b.order)))) {
+                bestIdx = i;
+              }
+            } else if (currentAlgo === 'rr-priority') {
+              if (a.pr < b.pr) {
+                bestIdx = i;
+              }
+            } else {
+              if (a.pr < b.pr || (a.pr === b.pr && (a.at < b.at || (a.at === b.at && a.order < b.order)))) {
+                bestIdx = i;
+              }
+            }
+          }
+          return ready.splice(bestIdx, 1)[0];
+        };
+
+        const appendGantt = (pid, start, end) => {
+          const last = gantt[gantt.length - 1];
+          if (last && last.pid === pid && last.end === start) {
+            last.end = end;
+          } else {
+            gantt.push({ pid, start, end });
+          }
+        };
+
+        const snapshot = (time, banner, tags = {}, dotColor = '#4f46e5') => {
+          outFrames.push({
+            t: time,
+            banner,
+            dotColor,
+            curr: curr ? { id: curr.id, rem: curr.rem, pr: curr.pr, qLeft } : null,
+            ready: sortReadyForDisplay().map(p => ({
+              id: p.id,
+              rem: p.rem,
+              pr: p.pr,
+              tag: tags[p.id] || null
+            })),
+            done: done.map(p => p.id),
+            ctMap: Object.fromEntries(list.map(p => [p.id, p.ct])),
+            gantt: gantt.map(g => ({ ...g }))
+          });
+        };
+
+        // At each tick t = 0, 1, ..., T_end:
+        // 1) Process completions from previous tick [t-1, t]
+        // 2) Process new arrivals at exact time t
+        // 3) Check preemption (RR / SRTF / Priority-P) and dispatch next process for [t, t+1]
+        // 4) Record snapshot at exact time t (so Clock, Gantt end, CPU rem, Ready Queue, and Done are 100% in sync!)
+        // 5) Execute 1 unit [t, t+1]
+        while (done.length < n && t <= 500) {
+          const tags = {};
+          const notes = [];
+
+          // 1. Check completion of curr at exact time t
+          if (curr && curr.rem === 0) {
+            curr.ct = t;
+            done.push(curr);
+            notes.push(`${curr.id} hoàn tất (CT = ${t})`);
+            curr = null;
+            qLeft = 0;
+          }
+
+          // 2. Arrivals at exact time t
+          const arrived = list.filter(p => p.at === t).sort((a, b) => a.order - b.order);
+          arrived.forEach(p => {
+            ready.push(p);
+            tags[p.id] = 'Mới đến';
+          });
+          if (arrived.length > 0) {
+            notes.push(`${arrived.map(p => p.id).join(', ')} vào Ready Queue`);
+          }
+
+          // 3. Preemption checks at exact time t
+          if (curr) {
+            if (currentAlgo === 'rr' && qLeft === 0) {
+              tags[curr.id] = 'Hết q';
+              notes.push(`${curr.id} hết quantum q=${qVal} → về cuối hàng đợi`);
+              ready.push(curr);
+              curr = null;
+            } else if (currentAlgo === 'srtf' && ready.length > 0) {
+              const best = sortReadyForDisplay()[0];
+              if (best.rem < curr.rem) {
+                tags[curr.id] = 'Bị ngắt';
+                notes.push(`${best.id} (rem=${best.rem}) < ${curr.id} (rem=${curr.rem}) → Ngắt ${curr.id}`);
+                ready.push(curr);
+                curr = null;
+              }
+            } else if (currentAlgo === 'priority-p' && ready.length > 0) {
+              const best = sortReadyForDisplay()[0];
+              if (best.pr < curr.pr) {
+                tags[curr.id] = 'Bị ngắt';
+                notes.push(`${best.id} (pr=${best.pr}) ưu tiên hơn ${curr.id} (pr=${curr.pr}) → Ngắt ${curr.id}`);
+                ready.push(curr);
+                curr = null;
+              }
+            } else if (currentAlgo === 'rr-priority') {
+              if (qLeft === 0) {
+                tags[curr.id] = 'Hết q';
+                notes.push(`${curr.id} hết quantum q=${qVal} → về cuối nhóm pr=${curr.pr}`);
+                ready.push(curr);
+                curr = null;
+              } else if (ready.length > 0) {
+                const best = sortReadyForDisplay()[0];
+                if (best.pr < curr.pr) {
+                  tags[curr.id] = 'Bị ngắt';
+                  notes.push(`${best.id} (pr=${best.pr}) ưu tiên hơn ${curr.id} (pr=${curr.pr}) → Ngắt ${curr.id}`);
+                  ready.push(curr);
+                  curr = null;
+                }
+              }
+            }
+          }
+
+          // 4. Stop if all finished at time t
+          if (done.length === n) {
+            snapshot(t, `t = ${t}: Hoàn tất toàn bộ ${n} tiến trình.`, tags, '#10b981');
+            break;
+          }
+
+          // 5. Dispatch next if CPU idle at time t
+          let dot = '#0ea5e9';
+          if (!curr) {
+            curr = pickNextFromReady();
+            if (curr) {
+              qLeft = qVal;
+              notes.push(`Cấp CPU cho ${curr.id} (còn ${curr.rem})`);
+              dot = '#4f46e5';
+            } else {
+              notes.push(`Không có tiến trình sẵn sàng → CPU IDLE`);
+              dot = '#f43f5e';
+            }
+          } else {
+            if (notes.length === 0) notes.push(`${curr.id} tiếp tục chạy (còn ${curr.rem})`);
+            dot = '#f59e0b';
+          }
+
+          // Snapshot exact state at time t (Gantt shows [0..t], CPU & Ready Queue reflect time t)
+          snapshot(t, `t = ${t}: ` + notes.join(' · '), tags, dot);
+
+          // 6. Execute 1 tick [t, t + 1]
+          appendGantt(curr ? curr.id : 'IDLE', t, t + 1);
+          if (curr) {
+            curr.rem--;
+            qLeft--;
+          }
+          t++;
+        }
+
+        return { frames: outFrames, totalTime: Math.max(1, t) };
+      }
+
+      function renderAlgoButtons() {
+        document.querySelectorAll('.algo-btn').forEach(btn => {
+          const isActive = btn.dataset.algo === currentAlgo;
+          const isPre = ALGO_META[btn.dataset.algo].preemptive;
+          const badge = btn.querySelector('.badge-mode');
+          if (isActive) {
+            btn.className = 'algo-btn text-left p-2.5 rounded-xl border-2 border-[#4f46e5] bg-[#eef2ff] text-[#0f172a] shadow-xs transition flex flex-col gap-1';
+            badge.className = isPre
+              ? 'badge-mode inline-flex self-start px-1.5 py-0.5 rounded text-[10px] font-bold bg-[#7c3aed] text-white'
+              : 'badge-mode inline-flex self-start px-1.5 py-0.5 rounded text-[10px] font-bold bg-[#0ea5e9] text-white';
+          } else {
+            btn.className = 'algo-btn text-left p-2.5 rounded-xl border border-[#e2e8f0] bg-white hover:border-[#cbd5e1] hover:bg-[#f8fafc] text-[#334155] transition flex flex-col gap-1';
+            badge.className = isPre
+              ? 'badge-mode inline-flex self-start px-1.5 py-0.5 rounded text-[10px] font-bold bg-violet-100 text-violet-800'
+              : 'badge-mode inline-flex self-start px-1.5 py-0.5 rounded text-[10px] font-bold bg-sky-100 text-sky-800';
+          }
+        });
+
+        const qWrap = document.getElementById('quantum-wrap');
+        const cpuQ = document.getElementById('cpu-q-pill');
+        if (usesQuantum()) {
+          qWrap.classList.remove('hidden');
+          qWrap.classList.add('flex');
+          cpuQ.classList.remove('hidden');
+          cpuQ.textContent = `q = ${quantum}`;
+        } else {
+          qWrap.classList.add('hidden');
+          qWrap.classList.remove('flex');
+          cpuQ.classList.add('hidden');
+        }
+
+        document.getElementById('algo-rule-pill').textContent =
+          currentAlgo === 'rr'
+            ? `Round-Robin (q=${quantum}) • Trưng dụng`
+            : currentAlgo === 'rr-priority'
+              ? `RR + Priority (q=${quantum}) • Trưng dụng`
+              : ALGO_META[currentAlgo].label;
+      }
+
+      function renderEditor() {
+        const tbody = document.getElementById('editor-tbody');
+        tbody.innerHTML = '';
+        processes.forEach((p, idx) => {
+          const c = PID_COLORS[p.colorIdx % PID_COLORS.length];
+          const tr = document.createElement('tr');
+          tr.className = 'border-b border-[#f1f5f9]';
+
+          tr.innerHTML = `
+            <td class="py-1.5 px-2">
+              <span class="font-mono-num inline-flex items-center gap-1.5 font-bold text-[#0f172a]">
+                <span class="w-2.5 h-2.5 rounded-full" style="background:${c.bg}"></span>${p.id}
+              </span>
+            </td>
+            <td class="py-1.5 px-2"><input data-idx="${idx}" data-field="at" type="number" min="0" max="50" value="${p.at}" class="proc-inp font-mono-num w-20 px-2 py-1 rounded border border-[#cbd5e1] bg-white text-center font-semibold" /></td>
+            <td class="py-1.5 px-2"><input data-idx="${idx}" data-field="bt" type="number" min="1" max="30" value="${p.bt}" class="proc-inp font-mono-num w-20 px-2 py-1 rounded border border-[#cbd5e1] bg-white text-center font-semibold" /></td>
+            <td class="py-1.5 px-2"><input data-idx="${idx}" data-field="pr" type="number" min="1" max="20" value="${p.pr}" class="proc-inp font-mono-num w-20 px-2 py-1 rounded border border-[#cbd5e1] bg-white text-center font-semibold" /></td>
+            <td class="py-1.5 px-2 text-right">
+              <button type="button" data-del="${idx}" class="del-proc w-7 h-7 rounded-md text-[#94a3b8] hover:text-rose-600 hover:bg-rose-50 inline-flex items-center justify-center" title="Xóa ${p.id}">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+              </button>
+            </td>
+          `;
+          tbody.appendChild(tr);
+        });
+
+        tbody.querySelectorAll('.proc-inp').forEach(inp => {
+          inp.addEventListener('change', (e) => {
+            const idx = Number(e.target.dataset.idx);
+            const field = e.target.dataset.field;
+            let val = Math.floor(Number(e.target.value));
+            if (isNaN(val)) val = field === 'at' ? 0 : 1;
+            if (field === 'at') val = Math.max(0, Math.min(50, val));
+            else if (field === 'bt') val = Math.max(1, Math.min(30, val));
+            else val = Math.max(1, Math.min(20, val));
+            e.target.value = val;
+            processes[idx][field] = val;
+            rebuild();
+          });
+        });
+
+        tbody.querySelectorAll('.del-proc').forEach(btn => {
+          btn.addEventListener('click', (e) => {
+            if (processes.length <= 2) {
+              toast('Cần giữ tối thiểu 2 tiến trình.');
+              return;
+            }
+            const idx = Number(e.currentTarget.dataset.del);
+            processes.splice(idx, 1);
+            renderEditor();
+            rebuild();
+          });
+        });
+      }
+
+      function renderFrame() {
+        const f = frames[stepIdx] || frames[0];
+        if (!f) return;
+
+        // Banner & clock
+        document.getElementById('banner-text').textContent = f.banner;
+        document.getElementById('banner-dot').style.backgroundColor = f.dotColor;
+        document.getElementById('clock-badge').textContent = `t = ${f.t}`;
+        document.getElementById('step-counter').textContent = `${stepIdx} / ${Math.max(0, frames.length - 1)}`;
+
+        // 1. Gantt Chart
+        const barsEl = document.getElementById('gantt-bars');
+        const ticksEl = document.getElementById('gantt-ticks');
+        barsEl.innerHTML = '';
+        ticksEl.innerHTML = '';
+
+        const tickSet = new Set([0]);
+        f.gantt.forEach((seg, sIdx) => {
+          const widthPct = ((seg.end - seg.start) / totalTime) * 100;
+          const div = document.createElement('div');
+          const isLast = sIdx === f.gantt.length - 1;
+          if (seg.pid === 'IDLE') {
+            div.className = `h-full idle-hatch border-r border-[#cbd5e1] flex flex-col items-center justify-center shrink-0 ${isLast ? 'gantt-block-enter' : ''}`;
+            div.innerHTML = `<span class="font-mono-num text-[11px] font-bold text-[#64748b]">IDLE</span>`;
+          } else {
+            const c = getColor(seg.pid);
+            div.className = `h-full border-r border-white/40 flex flex-col items-center justify-center shrink-0 ${isLast ? 'gantt-block-enter' : ''}`;
+            div.style.backgroundColor = c.bg;
+            div.style.color = c.text;
+            div.innerHTML = `
+              <span class="font-mono-num text-xs sm:text-sm font-extrabold leading-none">${seg.pid}</span>
+              <span class="font-mono-num text-[10px] opacity-85 mt-0.5">${seg.end - seg.start}u</span>
+            `;
+          }
+          div.style.width = `${widthPct}%`;
+          div.title = `${seg.pid}: [${seg.start} → ${seg.end}]`;
+          barsEl.appendChild(div);
+          tickSet.add(seg.start);
+          tickSet.add(seg.end);
+        });
+
+        // Remaining unexecuted space
+        const lastEnd = f.gantt.length > 0 ? f.gantt[f.gantt.length - 1].end : 0;
+        if (lastEnd < totalTime) {
+          const remDiv = document.createElement('div');
+          remDiv.className = 'h-full bg-[#f8fafc] flex-1';
+          barsEl.appendChild(remDiv);
+        }
+
+        // Timeline ticks
+        Array.from(tickSet).sort((a, b) => a - b).forEach(tick => {
+          const leftPct = (tick / totalTime) * 100;
+          const span = document.createElement('span');
+          span.className = 'font-mono-num text-[11px] font-bold text-[#475569] absolute -translate-x-1/2';
+          span.style.left = `${leftPct}%`;
+          if (tick === 0) span.style.transform = 'translateX(0)';
+          if (tick === totalTime) span.style.transform = 'translateX(-100%)';
+          span.textContent = String(tick);
+          ticksEl.appendChild(span);
+        });
+
+        // PID Legend
+        const legendEl = document.getElementById('pid-legend');
+        legendEl.innerHTML = '';
+        processes.forEach(p => {
+          const c = PID_COLORS[p.colorIdx % PID_COLORS.length];
+          const item = document.createElement('span');
+          item.className = 'inline-flex items-center gap-1.5 font-mono-num text-xs font-semibold text-[#334155]';
+          item.innerHTML = `<span class="w-3 h-3 rounded-sm" style="background:${c.bg}"></span>${p.id} (AT=${p.at}, BT=${p.bt}${usesPriority() ? `, Pr=${p.pr}` : ''})`;
+          legendEl.appendChild(item);
+        });
+
+        // 2. Track Ready Queue (1/4 Right Panel)
+        const cpuSlot = document.getElementById('cpu-slot');
+        if (f.curr) {
+          const c = getColor(f.curr.id);
+          cpuSlot.className = 'min-h-[48px] rounded-lg border-2 px-3 py-2 flex items-center justify-between';
+          cpuSlot.style.backgroundColor = c.soft;
+          cpuSlot.style.borderColor = c.bg;
+          cpuSlot.innerHTML = `
+            <div class="flex items-center gap-1.5">
+              <span class="font-mono-num text-sm font-extrabold" style="color:${c.ink}">${f.curr.id}</span>
+              ${usesPriority() ? `<span class="font-mono-num text-[11px] font-semibold text-[#475569]">p=${f.curr.pr}</span>` : ''}
+            </div>
+            <span class="font-mono-num text-xs font-bold px-2 py-0.5 rounded bg-white/90 text-[#0f172a]">Còn ${f.curr.rem}</span>
+          `;
+        } else {
+          cpuSlot.className = 'min-h-[48px] rounded-lg border border-dashed border-[#cbd5e1] bg-white flex items-center justify-center text-xs font-mono-num text-[#94a3b8]';
+          cpuSlot.style.backgroundColor = '';
+          cpuSlot.style.borderColor = '';
+          cpuSlot.textContent = f.done.length === processes.length ? 'HOÀN TẤT' : 'IDLE';
+        }
+
+        document.getElementById('rq-count').textContent = `${f.ready.length} chờ`;
+        const rqEl = document.getElementById('rq-list');
+        rqEl.innerHTML = '';
+        if (f.ready.length === 0) {
+          rqEl.innerHTML = '<div class="text-xs text-[#94a3b8] font-mono-num py-6 text-center">— Hàng đợi trống —</div>';
+        } else {
+          f.ready.forEach((item, idx) => {
+            const c = getColor(item.id);
+            const row = document.createElement('div');
+            row.className = 'px-2.5 py-2 rounded-lg border border-[#e2e8f0] bg-[#f8fafc] flex items-center justify-between gap-2';
+            const tagHtml = item.tag
+              ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${
+                  item.tag === 'Mới đến' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'
+                }">${item.tag}</span>`
+              : (idx === 0 ? '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-[#eef2ff] text-[#4f46e5]">Kế tiếp</span>' : '');
+            row.innerHTML = `
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${c.bg}"></span>
+                <span class="font-mono-num text-xs font-extrabold text-[#0f172a]">${item.id}</span>
+                <span class="font-mono-num text-[11px] text-[#64748b]">rem=${item.rem}${usesPriority() ? ` p=${item.pr}` : ''}</span>
+              </div>
+              ${tagHtml}
+            `;
+            rqEl.appendChild(row);
+          });
+        }
+
+        const doneEl = document.getElementById('done-list');
+        doneEl.innerHTML = '';
+        if (f.done.length === 0) {
+          doneEl.innerHTML = '<span class="text-xs font-mono-num text-[#94a3b8]">—</span>';
+        } else {
+          f.done.forEach(pid => {
+            const pill = document.createElement('span');
+            pill.className = 'font-mono-num text-xs font-bold px-2 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-700';
+            pill.textContent = pid;
+            doneEl.appendChild(pill);
+          });
+        }
+
+        // 3. Bottom Metrics Table (CT, TAT, WT)
+        const tbody = document.getElementById('metrics-tbody');
+        tbody.innerHTML = '';
+        let sumTat = 0, sumWt = 0, doneCount = 0;
+
+        processes.forEach(p => {
+          const c = PID_COLORS[p.colorIdx % PID_COLORS.length];
+          const ct = f.ctMap[p.id];
+          const hasCt = ct !== null && ct !== undefined;
+          let tatCell = '<span class="text-[#94a3b8]">—</span>';
+          let wtCell = '<span class="text-[#94a3b8]">—</span>';
+          let ctCell = '<span class="text-[#94a3b8]">Đang chờ</span>';
+
+          if (hasCt) {
+            const tat = ct - p.at;
+            const wt = tat - p.bt;
+            sumTat += tat;
+            sumWt += wt;
+            doneCount++;
+            ctCell = `<span class="font-bold text-[#0f172a]">${ct}</span>`;
+            tatCell = `<span class="text-[#64748b]">${ct} − ${p.at} = </span><span class="font-extrabold text-emerald-700">${tat}</span>`;
+            wtCell = `<span class="text-[#64748b]">${tat} − ${p.bt} = </span><span class="font-extrabold text-[#4f46e5]">${wt}</span>`;
+          }
+
+          const tr = document.createElement('tr');
+          tr.className = hasCt ? 'bg-emerald-50/20' : '';
+          tr.innerHTML = `
+            <td class="py-2.5 px-3 font-mono-num font-extrabold text-[#0f172a]">
+              <span class="inline-flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full" style="background:${c.bg}"></span>${p.id}</span>
+            </td>
+            <td class="py-2.5 px-3 font-mono-num">${p.at}</td>
+            <td class="py-2.5 px-3 font-mono-num">${p.bt}</td>
+            <td class="py-2.5 px-3 font-mono-num">${p.pr}</td>
+            <td class="py-2.5 px-3 font-mono-num">${ctCell}</td>
+            <td class="py-2.5 px-3 font-mono-num">${tatCell}</td>
+            <td class="py-2.5 px-3 font-mono-num">${wtCell}</td>
+          `;
+          tbody.appendChild(tr);
+        });
+
+        // KPIs
+        if (doneCount === processes.length && doneCount > 0) {
+          const busyTime = f.gantt.filter(g => g.pid !== 'IDLE').reduce((acc, g) => acc + (g.end - g.start), 0);
+          document.getElementById('kpi-wt').textContent = (sumWt / doneCount).toFixed(2);
+          document.getElementById('kpi-tat').textContent = (sumTat / doneCount).toFixed(2);
+          document.getElementById('kpi-util').textContent = `${((busyTime / totalTime) * 100).toFixed(1)}%`;
+          document.getElementById('kpi-tp').textContent = `${(doneCount / totalTime).toFixed(2)} p/u`;
+        } else {
+          document.getElementById('kpi-wt').textContent = '—';
+          document.getElementById('kpi-tat').textContent = '—';
+          document.getElementById('kpi-util').textContent = '—';
+          document.getElementById('kpi-tp').textContent = '—';
+        }
+      }
+
+      function stopTimer() {
+        if (timer) { clearInterval(timer); timer = null; }
+        document.getElementById('play-label').textContent = 'Chạy';
+        document.getElementById('play-icon').innerHTML = '<polygon points="6 4 20 12 6 20 6 4"/>';
+      }
+
+      function rebuild() {
+        stopTimer();
+        const sim = simulateSchedule();
+        frames = sim.frames;
+        totalTime = sim.totalTime;
+        stepIdx = 0;
+        renderAlgoButtons();
+        renderFrame();
+      }
+
+      function stepNext() {
+        if (stepIdx < frames.length - 1) {
+          stepIdx++;
+          renderFrame();
+          if (stepIdx === frames.length - 1) stopTimer();
+        } else {
+          stopTimer();
+        }
+      }
+
+      // Event Listeners
+      document.querySelectorAll('.algo-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          currentAlgo = btn.dataset.algo;
+          rebuild();
+        });
+      });
+
+      document.getElementById('preset-select').addEventListener('change', (e) => {
+        const key = e.target.value;
+        processes = PRESETS[key].map((p, idx) => ({ ...p, colorIdx: idx }));
+        renderEditor();
+        rebuild();
+        toast('Đã nạp bộ đề mẫu.');
+      });
+
+      document.getElementById('quantum-input').addEventListener('change', (e) => {
+        let q = Math.floor(Number(e.target.value));
+        if (isNaN(q) || q < 1) q = 1;
+        if (q > 10) q = 10;
+        e.target.value = q;
+        quantum = q;
+        rebuild();
+      });
+
+      document.getElementById('toggle-editor-btn').addEventListener('click', (e) => {
+        const panel = document.getElementById('process-editor');
+        const hidden = panel.classList.toggle('hidden');
+        e.currentTarget.setAttribute('aria-expanded', String(!hidden));
+      });
+
+      document.getElementById('add-proc-btn').addEventListener('click', () => {
+        if (processes.length >= 7) {
+          toast('Tối đa 7 tiến trình để biểu đồ rõ nét.');
+          return;
+        }
+        const nextNum = processes.reduce((m, p) => Math.max(m, parseInt(p.id.replace(/\D/g, ''), 10) || 0), 0) + 1;
+        processes.push({
+          id: `P${nextNum}`,
+          at: processes.length,
+          bt: 4,
+          pr: nextNum,
+          colorIdx: processes.length % PID_COLORS.length
+        });
+        renderEditor();
+        rebuild();
+      });
+
+      document.getElementById('btn-play').addEventListener('click', () => {
+        if (timer) { stopTimer(); return; }
+        if (stepIdx >= frames.length - 1) stepIdx = 0;
+        stepNext();
+        const ms = SPEED_MAP[document.getElementById('speed-slider').value].ms;
+        timer = setInterval(stepNext, ms);
+        document.getElementById('play-label').textContent = 'Tạm dừng';
+        document.getElementById('play-icon').innerHTML = '<rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>';
+      });
+
+      document.getElementById('btn-step').addEventListener('click', () => { stopTimer(); stepNext(); });
+      document.getElementById('btn-prev').addEventListener('click', () => {
+        stopTimer();
+        if (stepIdx > 0) { stepIdx--; renderFrame(); }
+      });
+      document.getElementById('btn-end').addEventListener('click', () => {
+        stopTimer();
+        stepIdx = Math.max(0, frames.length - 1);
+        renderFrame();
+      });
+      document.getElementById('btn-reset').addEventListener('click', () => {
+        stopTimer();
+        stepIdx = 0;
+        renderFrame();
+      });
+
+      document.getElementById('speed-slider').addEventListener('input', (e) => {
+        const cfg = SPEED_MAP[e.target.value];
+        document.getElementById('speed-label').textContent = cfg.label;
+        if (timer) {
+          clearInterval(timer);
+          timer = setInterval(stepNext, cfg.ms);
+        }
+      });
+
+      // Init
+      renderEditor();
+      rebuild();
+    })();
+  </script>
+</body>
+</html>

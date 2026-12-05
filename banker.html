@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>2. Thuật toán Nhà băng (Banker's Algorithm) — OS Visual Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="shared/common.css" />
+  <style>
+    .font-mono-num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+    .matrix-inp {
+      width: 2.6rem;
+      height: 2rem;
+      text-align: center;
+      font-family: var(--font-mono);
+      font-size: 0.8125rem;
+      font-weight: 700;
+      border-radius: 0.45rem;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #0f172a;
+    }
+    .matrix-inp:focus { outline: 2px solid #4f46e5; border-color: #4f46e5; }
+  </style>
+</head>
+<body data-page="banker" class="min-h-screen flex flex-col">
+  <div id="os-nav"></div>
+
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 space-y-4">
+    <!-- Header + Tabs + Presets -->
+    <section class="dsa-card p-4 space-y-3">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 font-mono-num text-[11px] font-bold">CHƯƠNG 2 • DEADLOCK AVOIDANCE</span>
+          </div>
+          <h1 class="text-xl sm:text-2xl font-extrabold text-[#0f172a] mt-0.5">Thuật toán Nhà băng (Banker's Algorithm)</h1>
+        </div>
+
+        <!-- Mode Tabs -->
+        <div role="tablist" aria-label="Chế độ Banker" class="inline-flex p-1 bg-[#f1f5f9] rounded-xl border border-[#e2e8f0] self-start lg:self-auto">
+          <button id="tab-safety" role="tab" aria-selected="true" class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold bg-white text-[#4f46e5] shadow-xs transition">
+            1. Kiểm tra An toàn (Safety)
+          </button>
+          <button id="tab-request" role="tab" aria-selected="false" class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold text-[#475569] hover:text-[#0f172a] transition">
+            2. Yêu cầu Tài nguyên (Request)
+          </button>
+        </div>
+      </div>
+
+      <!-- Preset & Dimension Controls + Playback -->
+      <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[#e2e8f0]">
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btn-play" type="button" class="dsa-btn dsa-btn-primary">
+            <svg id="play-icon" width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+            <span id="play-label">Chạy</span>
+          </button>
+          <button id="btn-prev" type="button" class="dsa-btn">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polygon points="19 20 9 12 19 4 19 20"/><line x1="5" y1="19" x2="5" y2="5"/></svg>
+            <span class="hidden sm:inline">Lùi</span>
+          </button>
+          <button id="btn-step" type="button" class="dsa-btn">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19"/></svg>
+            <span>Từng bước</span>
+          </button>
+          <button id="btn-reset" type="button" class="dsa-btn">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+            <span>Đặt lại</span>
+          </button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5 text-xs">
+          <select id="preset-select" class="min-h-[38px] px-2.5 py-1 text-xs sm:text-sm font-semibold bg-[#f8fafc] border border-[#cbd5e1] rounded-lg text-[#0f172a]">
+            <option value="safe5">Mẫu chuẩn 5 tiến trình (An toàn)</option>
+            <option value="unsafe4">Mẫu trạng thái Không an toàn (Unsafe)</option>
+          </select>
+          <div class="flex items-center gap-1.5">
+            <label for="proc-count" class="font-semibold text-[#64748b]">Tiến trình</label>
+            <select id="proc-count" class="font-mono-num min-h-[38px] px-2 font-bold bg-[#f8fafc] border border-[#cbd5e1] rounded-lg">
+              <option value="3">3</option><option value="4">4</option><option value="5" selected>5</option><option value="6">6</option>
+            </select>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <label for="res-count" class="font-semibold text-[#64748b]">Tài nguyên</label>
+            <select id="res-count" class="font-mono-num min-h-[38px] px-2 font-bold bg-[#f8fafc] border border-[#cbd5e1] rounded-lg">
+              <option value="3" selected>3 (A,B,C)</option><option value="4">4 (A,B,C,D)</option>
+            </select>
+          </div>
+          <div class="flex items-center gap-2 pl-1">
+            <span class="font-semibold text-[#64748b] uppercase">Tốc độ</span>
+            <input id="speed-slider" type="range" min="1" max="5" step="1" value="3" class="w-20 accent-[#4f46e5] cursor-pointer" aria-label="Tốc độ mô phỏng Banker" />
+            <span id="speed-label" class="font-mono-num font-bold w-8">1.0x</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Resource-Request Input Bar (visible only in Request tab) -->
+      <div id="request-bar" class="hidden pt-3 border-t border-[#e2e8f0] flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2.5">
+          <span class="px-2.5 py-1 rounded-lg bg-violet-50 text-violet-700 font-bold text-xs">Yêu cầu mới:</span>
+          <label for="req-pid" class="text-xs font-semibold text-[#475569]">Tiến trình</label>
+          <select id="req-pid" class="font-mono-num h-9 px-2.5 font-bold bg-[#f8fafc] border border-[#cbd5e1] rounded-lg text-sm"></select>
+          <span class="text-xs font-semibold text-[#475569]">xin Request =</span>
+          <div id="req-inputs" class="flex items-center gap-1.5"></div>
+          <button id="apply-req-btn" type="button" class="dsa-btn dsa-btn-primary !min-h-[36px] text-xs">Kiểm tra &amp; Cấp phát</button>
+        </div>
+        <div class="flex items-center gap-1.5 text-xs">
+          <button type="button" data-req="1,0,2" class="quick-req px-2.5 py-1.5 rounded-lg bg-[#f1f5f9] hover:bg-[#e2e8f0] font-mono-num font-bold text-[#334155]">P1: (1,0,2)</button>
+          <button type="button" data-req="3,3,0" class="quick-req px-2.5 py-1.5 rounded-lg bg-[#f1f5f9] hover:bg-[#e2e8f0] font-mono-num font-bold text-[#334155]">P4: (3,3,0)</button>
+          <button type="button" data-req="0,2,0" class="quick-req px-2.5 py-1.5 rounded-lg bg-[#f1f5f9] hover:bg-[#e2e8f0] font-mono-num font-bold text-[#334155]">P0: (0,2,0)</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Step Banner + Live Work & Safe Sequence -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+      <div class="lg:col-span-8 dsa-card p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="dsa-step-banner flex-1 min-w-[220px]">
+            <span id="banner-dot" class="w-2.5 h-2.5 rounded-full bg-[#4f46e5] shrink-0"></span>
+            <span id="banner-text">Chỉnh sửa số liệu hoặc nhấn Chạy để kiểm tra Safety Algorithm.</span>
+          </div>
+          <span id="step-counter" class="font-mono-num text-xs font-bold px-2.5 py-1.5 rounded-lg bg-[#f1f5f9] text-[#475569]">0 / 0</span>
+        </div>
+
+        <!-- Live Work Vector & Safe Sequence -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="rounded-xl bg-[#f8fafc] border border-[#e2e8f0] p-3 flex items-center justify-between gap-2">
+            <div>
+              <div class="text-[11px] font-bold uppercase tracking-wider text-[#64748b]">Vector Work hiện tại</div>
+              <div class="text-[11px] text-[#64748b]">Khởi tạo Work = Available</div>
+            </div>
+            <div id="work-vector" class="flex items-center gap-1.5"></div>
+          </div>
+
+          <div class="rounded-xl bg-[#f8fafc] border border-[#e2e8f0] p-3 space-y-1">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-[#64748b]">Chuỗi an toàn (Safe Sequence)</span>
+              <span id="safe-badge" class="font-mono-num text-[11px] font-bold px-2 py-0.5 rounded bg-slate-200 text-slate-700">Chưa chạy</span>
+            </div>
+            <div id="safe-seq" class="flex flex-wrap items-center gap-1.5 min-h-[26px]">
+              <span class="font-mono-num text-xs text-[#94a3b8]">—</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Unified Banker Matrix Table -->
+        <div class="overflow-x-auto pt-1">
+          <table class="w-full text-xs sm:text-sm border-collapse">
+            <thead>
+              <tr class="bg-[#f8fafc] border-y border-[#e2e8f0] text-[#475569]">
+                <th class="py-2 px-2.5 text-left font-bold">PID</th>
+                <th class="py-2 px-2.5 text-center font-bold">Allocation <span class="font-normal text-[11px]">(Đang giữ)</span></th>
+                <th class="py-2 px-2.5 text-center font-bold">Max <span class="font-normal text-[11px]">(Tối đa)</span></th>
+                <th class="py-2 px-2.5 text-center font-bold text-[#4f46e5]">Need = Max − Alloc</th>
+                <th class="py-2 px-2.5 text-center font-bold">Finish</th>
+              </tr>
+            </thead>
+            <tbody id="banker-tbody" class="divide-y divide-[#e2e8f0]"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- RIGHT PANEL: Available Vector + Deadlock Rules -->
+      <aside class="lg:col-span-4 space-y-4">
+        <div class="dsa-card p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-extrabold text-[#0f172a]">Available (Tài nguyên rảnh)</h2>
+            <span class="font-mono-num text-[11px] font-semibold text-[#64748b]">Sửa trực tiếp</span>
+          </div>
+          <div id="avail-inputs" class="flex flex-wrap items-center gap-2"></div>
+        </div>
+
+        <!-- Request 4-Step Tracker -->
+        <div id="req-steps-card" class="hidden dsa-card p-4 space-y-2.5">
+          <h2 class="text-sm font-extrabold text-[#0f172a]">Quy trình kiểm tra Request</h2>
+          <div id="req-checklist" class="space-y-2 text-xs"></div>
+        </div>
+
+        <!-- Deadlock Quick Card -->
+        <div class="dsa-card p-4 space-y-3">
+          <h2 class="text-sm font-extrabold text-[#0f172a]">4 Điều kiện cần của Deadlock</h2>
+          <div class="grid grid-cols-2 gap-1.5 text-xs font-semibold">
+            <div class="px-2.5 py-2 rounded-lg bg-[#f8fafc] border border-[#e2e8f0] text-[#334155]">1. Loại trừ tương hỗ</div>
+            <div class="px-2.5 py-2 rounded-lg bg-[#f8fafc] border border-[#e2e8f0] text-[#334155]">2. Giữ và chờ</div>
+            <div class="px-2.5 py-2 rounded-lg bg-[#f8fafc] border border-[#e2e8f0] text-[#334155]">3. Không trưng dụng</div>
+            <div class="px-2.5 py-2 rounded-lg bg-[#f8fafc] border border-[#e2e8f0] text-[#334155]">4. Chờ vòng tròn</div>
+          </div>
+          <div class="p-2.5 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-950 leading-relaxed">
+            <strong>Lưu ý thi:</strong> Trạng thái <span class="font-mono-num font-bold">Unsafe</span> chưa chắc đã Deadlock ngay, nhưng có nguy cơ dẫn tới Deadlock. <span class="font-mono-num font-bold">Safe</span> đảm bảo 100% không Deadlock.
+          </div>
+          <div class="p-2.5 rounded-lg bg-sky-50 border border-sky-200 text-xs text-sky-950 leading-relaxed">
+            <strong>Đồ thị RAG:</strong> 1 thực thể/tài nguyên + có chu trình ⇒ <strong>Deadlock</strong>. Nhiều thực thể + có chu trình ⇒ <strong>Chưa chắc</strong>.
+          </div>
+        </div>
+      </aside>
+    </section>
+  </main>
+
+  <script src="shared/os-nav.js"></script>
+  <script>
+    (() => {
+      const toast = (msg) => { if (typeof window.showToast === 'function') window.showToast(msg); };
+      const RES_NAMES = ['A', 'B', 'C', 'D'];
+      const SPEED_MAP = { 1: { ms: 1200, label: '0.5x' }, 2: { ms: 850, label: '0.75x' }, 3: { ms: 550, label: '1.0x' }, 4: { ms: 320, label: '1.5x' }, 5: { ms: 160, label: '2.5x' } };
+
+      const PRESETS = {
+        safe5: {
+          n: 5, m: 3,
+          avail: [3, 3, 2],
+          alloc: [[0,1,0], [2,0,0], [3,0,2], [2,1,1], [0,0,2]],
+          max:   [[7,5,3], [3,2,2], [9,0,2], [2,2,2], [4,3,3]]
+        },
+        unsafe4: {
+          n: 4, m: 3,
+          avail: [1, 1, 0],
+          alloc: [[1,1,0], [2,0,1], [1,2,1], [0,1,1]],
+          max:   [[3,3,2], [4,2,2], [3,4,3], [2,2,3]]
+        }
+      };
+
+      let mode = 'safety'; // 'safety' | 'request'
+      let n = 5, m = 3;
+      let avail = [3, 3, 2];
+      let alloc = [];
+      let maxM = [];
+      let reqPid = 1;
+      let reqVec = [1, 0, 2];
+
+      let frames = [];
+      let stepIdx = 0;
+      let timer = null;
+
+      function computeNeed(al = alloc, mx = maxM) {
+        return al.map((row, i) => row.map((v, j) => Math.max(0, mx[i][j] - v)));
+      }
+
+      function vecStr(v) { return `(${v.join(', ')})`; }
+      function vecLeq(a, b) { return a.every((x, i) => x <= b[i]); }
+
+      function buildSafetyFrames(baseAvail, baseAlloc, baseMax, prefixFrames = [], reqInfo = null) {
+        const need = computeNeed(baseAlloc, baseMax);
+        const work = [...baseAvail];
+        const finish = Array(n).fill(false);
+        const seq = [];
+        const out = [...prefixFrames];
+
+        out.push({
+          work: [...work],
+          finish: [...finish],
+          seq: [],
+          need,
+          alloc: baseAlloc.map(r => [...r]),
+          max: baseMax.map(r => [...r]),
+          avail: [...baseAvail],
+          checkingRow: -1,
+          rowResult: null, // 'ok' | 'fail'
+          banner: reqInfo
+            ? `Giả lập cấp phát cho P${reqInfo.pid}: chạy Safety Algorithm với Work = Available = ${vecStr(work)}.`
+            : `Khởi tạo Work = Available = ${vecStr(work)}, Finish = false.`,
+          dot: '#4f46e5',
+          safeStatus: 'running',
+          reqChecks: reqInfo ? reqInfo.checks : null
+        });
+
+        let progress = true;
+        while (seq.length < n && progress) {
+          progress = false;
+          for (let i = 0; i < n; i++) {
+            if (finish[i]) continue;
+            const ok = vecLeq(need[i], work);
+            out.push({
+              work: [...work],
+              finish: [...finish],
+              seq: [...seq],
+              need,
+              alloc: baseAlloc.map(r => [...r]),
+              max: baseMax.map(r => [...r]),
+              avail: [...baseAvail],
+              checkingRow: i,
+              rowResult: ok ? 'ok' : 'fail',
+              banner: ok
+                ? `Xét P${i}: Need${vecStr(need[i])} <= Work${vecStr(work)} (Thỏa) → Cộng trả Allocation.`
+                : `Xét P${i}: Need${vecStr(need[i])} > Work${vecStr(work)} (Chưa đủ) → Chờ lượt sau.`,
+              dot: ok ? '#10b981' : '#f59e0b',
+              safeStatus: 'running',
+              reqChecks: reqInfo ? reqInfo.checks : null
+            });
+
+            if (ok) {
+              for (let j = 0; j < m; j++) work[j] += baseAlloc[i][j];
+              finish[i] = true;
+              seq.push(`P${i}`);
+              progress = true;
+              out.push({
+                work: [...work],
+                finish: [...finish],
+                seq: [...seq],
+                need,
+                alloc: baseAlloc.map(r => [...r]),
+                max: baseMax.map(r => [...r]),
+                avail: [...baseAvail],
+                checkingRow: i,
+                rowResult: 'done',
+                banner: `P${i} hoàn tất: Work mới = ${vecStr(work)}, Finish[P${i}] = true.`,
+                dot: '#10b981',
+                safeStatus: 'running',
+                reqChecks: reqInfo ? reqInfo.checks : null
+              });
+            }
+          }
+        }
+
+        const isSafe = finish.every(Boolean);
+        let finalChecks = reqInfo ? [...reqInfo.checks] : null;
+        if (finalChecks) {
+          finalChecks[3] = isSafe
+            ? { label: '4. Safety Algorithm → An toàn → CHẤP NHẬN cấp phát', status: 'ok' }
+            : { label: '4. Safety Algorithm → Không an toàn → TỪ CHỐI & hoàn tác', status: 'fail' };
+        }
+
+        out.push({
+          work: [...work],
+          finish: [...finish],
+          seq: [...seq],
+          need,
+          alloc: baseAlloc.map(r => [...r]),
+          max: baseMax.map(r => [...r]),
+          avail: [...baseAvail],
+          checkingRow: -1,
+          rowResult: null,
+          banner: isSafe
+            ? `KẾT LUẬN: Hệ thống AN TOÀN (Safe). Chuỗi an toàn: ${seq.join(' → ')}`
+            : `KẾT LUẬN: KHÔNG AN TOÀN (Unsafe) — Không thể tìm tiếp tiến trình thỏa Need <= Work!`,
+          dot: isSafe ? '#10b981' : '#f43f5e',
+          safeStatus: isSafe ? 'safe' : 'unsafe',
+          reqChecks: finalChecks
+        });
+
+        return out;
+      }
+
+      function buildRequestFrames() {
+        const need = computeNeed();
+        const pid = Math.min(n - 1, Math.max(0, Number(reqPid) || 0));
+        const req = reqVec.slice(0, m).map(v => Math.max(0, Number(v) || 0));
+
+        const c1 = vecLeq(req, need[pid]);
+        const c2 = c1 && vecLeq(req, avail);
+
+        const checks = [
+          { label: `1. Request${vecStr(req)} <= Need[P${pid}]${vecStr(need[pid])}`, status: c1 ? 'ok' : 'fail' },
+          { label: `2. Request${vecStr(req)} <= Available${vecStr(avail)}`, status: !c1 ? 'pending' : (c2 ? 'ok' : 'fail') },
+          { label: '3. Giả lập cập nhật Available / Allocation / Need', status: c2 ? 'ok' : 'pending' },
+          { label: '4. Chạy Safety Algorithm kiểm tra trạng thái mới', status: 'pending' }
+        ];
+
+        if (!c1) {
+          return [{
+            work: [...avail], finish: Array(n).fill(false), seq: [], need,
+            alloc: alloc.map(r => [...r]), max: maxM.map(r => [...r]), avail: [...avail],
+            checkingRow: pid, rowResult: 'fail',
+            banner: `LỖI: Request${vecStr(req)} > Need[P${pid}]${vecStr(need[pid])} (Vượt quá mức khai báo Max).`,
+            dot: '#f43f5e', safeStatus: 'unsafe', reqChecks: checks
+          }];
+        }
+        if (!c2) {
+          return [{
+            work: [...avail], finish: Array(n).fill(false), seq: [], need,
+            alloc: alloc.map(r => [...r]), max: maxM.map(r => [...r]), avail: [...avail],
+            checkingRow: pid, rowResult: 'fail',
+            banner: `CHỜ: Request${vecStr(req)} > Available${vecStr(avail)} — Tài nguyên chưa đủ, P${pid} phải chờ.`,
+            dot: '#f59e0b', safeStatus: 'unsafe', reqChecks: checks
+          }];
+        }
+
+        const nextAvail = avail.map((v, j) => v - req[j]);
+        const nextAlloc = alloc.map((r, i) => i === pid ? r.map((v, j) => v + req[j]) : [...r]);
+        return buildSafetyFrames(nextAvail, nextAlloc, maxM, [], { pid, checks });
+      }
+
+      function renderInputs() {
+        // Available inputs
+        const availEl = document.getElementById('avail-inputs');
+        availEl.innerHTML = '';
+        for (let j = 0; j < m; j++) {
+          const wrap = document.createElement('div');
+          wrap.className = 'flex flex-col items-center gap-1';
+          wrap.innerHTML = `
+            <span class="font-mono-num text-[11px] font-bold text-[#64748b]">${RES_NAMES[j]}</span>
+            <input data-avail="${j}" type="number" min="0" max="50" value="${avail[j]}" class="avail-inp matrix-inp" />
+          `;
+          availEl.appendChild(wrap);
+        }
+        availEl.querySelectorAll('.avail-inp').forEach(inp => {
+          inp.addEventListener('change', (e) => {
+            const j = Number(e.target.dataset.avail);
+            avail[j] = Math.max(0, Math.floor(Number(e.target.value) || 0));
+            e.target.value = avail[j];
+            rebuild();
+          });
+        });
+
+        // Request PID & inputs
+        const reqSel = document.getElementById('req-pid');
+        reqSel.innerHTML = '';
+        for (let i = 0; i < n; i++) {
+          const opt = document.createElement('option');
+          opt.value = i;
+          opt.textContent = `P${i}`;
+          reqSel.appendChild(opt);
+        }
+        reqPid = Math.min(reqPid, n - 1);
+        reqSel.value = String(reqPid);
+
+        const reqInps = document.getElementById('req-inputs');
+        reqInps.innerHTML = '';
+        for (let j = 0; j < m; j++) {
+          const inp = document.createElement('input');
+          inp.type = 'number';
+          inp.min = '0';
+          inp.max = '50';
+          inp.value = String(reqVec[j] || 0);
+          inp.className = 'matrix-inp';
+          inp.setAttribute('aria-label', `Request ${RES_NAMES[j]}`);
+          inp.addEventListener('change', (e) => {
+            reqVec[j] = Math.max(0, Math.floor(Number(e.target.value) || 0));
+            e.target.value = reqVec[j];
+            rebuild();
+          });
+          reqInps.appendChild(inp);
+        }
+      }
+
+      function renderFrame() {
+        const f = frames[stepIdx] || frames[0];
+        if (!f) return;
+
+        document.getElementById('banner-text').textContent = f.banner;
+        document.getElementById('banner-dot').style.backgroundColor = f.dot;
+        document.getElementById('step-counter').textContent = `${stepIdx} / ${Math.max(0, frames.length - 1)}`;
+
+        // Work vector
+        const workEl = document.getElementById('work-vector');
+        workEl.innerHTML = '';
+        f.work.forEach((v, j) => {
+          const chip = document.createElement('div');
+          chip.className = 'px-2.5 py-1 rounded-lg bg-white border border-[#cbd5e1] text-center';
+          chip.innerHTML = `<div class="text-[10px] font-mono-num text-[#64748b]">${RES_NAMES[j]}</div><div class="font-mono-num text-sm font-extrabold text-[#4f46e5]">${v}</div>`;
+          workEl.appendChild(chip);
+        });
+
+        // Safe sequence & badge
+        const badge = document.getElementById('safe-badge');
+        if (f.safeStatus === 'safe') {
+          badge.className = 'font-mono-num text-[11px] font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800';
+          badge.textContent = 'AN TOÀN (SAFE)';
+        } else if (f.safeStatus === 'unsafe') {
+          badge.className = 'font-mono-num text-[11px] font-bold px-2 py-0.5 rounded bg-rose-100 text-rose-800';
+          badge.textContent = 'KHÔNG AN TOÀN';
+        } else {
+          badge.className = 'font-mono-num text-[11px] font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-800';
+          badge.textContent = 'Đang kiểm tra';
+        }
+
+        const seqEl = document.getElementById('safe-seq');
+        seqEl.innerHTML = '';
+        if (f.seq.length === 0) {
+          seqEl.innerHTML = '<span class="font-mono-num text-xs text-[#94a3b8]">— Chưa có —</span>';
+        } else {
+          f.seq.forEach((pid, idx) => {
+            if (idx > 0) {
+              const arr = document.createElement('span');
+              arr.className = 'font-mono-num text-xs text-[#94a3b8]';
+              arr.textContent = '→';
+              seqEl.appendChild(arr);
+            }
+            const pill = document.createElement('span');
+            pill.className = 'font-mono-num text-xs font-bold px-2 py-0.5 rounded bg-emerald-50 border border-emerald-300 text-emerald-800';
+            pill.textContent = pid;
+            seqEl.appendChild(pill);
+          });
+        }
+
+        // Matrix Table
+        const tbody = document.getElementById('banker-tbody');
+        tbody.innerHTML = '';
+        for (let i = 0; i < n; i++) {
+          const isChecking = f.checkingRow === i;
+          const isDone = f.finish[i];
+          const tr = document.createElement('tr');
+          if (isChecking) {
+            tr.className = f.rowResult === 'fail' ? 'bg-rose-50/70' : 'bg-amber-50/80';
+          } else if (isDone) {
+            tr.className = 'bg-emerald-50/40';
+          }
+
+          const allocCells = f.alloc[i].map((v, j) =>
+            `<input data-mat="alloc" data-i="${i}" data-j="${j}" type="number" min="0" max="50" value="${v}" class="mat-cell matrix-inp ${stepIdx > 0 ? 'opacity-90' : ''}" />`
+          ).join('');
+
+          const maxCells = f.max[i].map((v, j) =>
+            `<input data-mat="max" data-i="${i}" data-j="${j}" type="number" min="0" max="50" value="${v}" class="mat-cell matrix-inp" />`
+          ).join('');
+
+          const needCells = f.need[i].map((v, j) => {
+            const cmpFail = isChecking && v > f.work[j];
+            const cmpOk = isChecking && v <= f.work[j];
+            const cls = cmpFail ? 'bg-rose-100 text-rose-800 border-rose-300'
+              : cmpOk ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
+              : 'bg-[#eef2ff] text-[#4338ca] border-[#c7d2fe]';
+            return `<span class="font-mono-num inline-flex items-center justify-center w-8 h-8 rounded-md border text-xs font-bold ${cls}">${v}</span>`;
+          }).join('');
+
+          tr.innerHTML = `
+            <td class="py-2 px-2.5 font-mono-num font-extrabold text-[#0f172a]">P${i}</td>
+            <td class="py-2 px-2.5"><div class="flex items-center justify-center gap-1">${allocCells}</div></td>
+            <td class="py-2 px-2.5"><div class="flex items-center justify-center gap-1">${maxCells}</div></td>
+            <td class="py-2 px-2.5"><div class="flex items-center justify-center gap-1">${needCells}</div></td>
+            <td class="py-2 px-2.5 text-center">
+              <span class="font-mono-num text-[11px] font-bold px-2 py-0.5 rounded ${
+                isDone ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-500'
+              }">${isDone ? 'True' : 'False'}</span>
+            </td>
+          `;
+          tbody.appendChild(tr);
+        }
+
+        tbody.querySelectorAll('.mat-cell').forEach(inp => {
+          inp.addEventListener('change', (e) => {
+            const mat = e.target.dataset.mat;
+            const i = Number(e.target.dataset.i);
+            const j = Number(e.target.dataset.j);
+            const val = Math.max(0, Math.floor(Number(e.target.value) || 0));
+            if (mat === 'alloc') {
+              alloc[i][j] = val;
+              if (maxM[i][j] < val) maxM[i][j] = val;
+            } else {
+              maxM[i][j] = Math.max(alloc[i][j], val);
+            }
+            rebuild();
+          });
+        });
+
+        // Request checklist
+        const reqCard = document.getElementById('req-steps-card');
+        if (mode === 'request' && f.reqChecks) {
+          reqCard.classList.remove('hidden');
+          const cl = document.getElementById('req-checklist');
+          cl.innerHTML = '';
+          f.reqChecks.forEach(item => {
+            const cls = item.status === 'ok'
+              ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
+              : item.status === 'fail'
+                ? 'bg-rose-50 border-rose-200 text-rose-900'
+                : 'bg-[#f8fafc] border-[#e2e8f0] text-[#64748b]';
+            const div = document.createElement('div');
+            div.className = `px-2.5 py-2 rounded-lg border font-mono-num text-[11px] font-semibold ${cls}`;
+            div.textContent = item.label;
+            cl.appendChild(div);
+          });
+        } else {
+          reqCard.classList.add('hidden');
+        }
+      }
+
+      function stopTimer() {
+        if (timer) { clearInterval(timer); timer = null; }
+        document.getElementById('play-label').textContent = 'Chạy';
+        document.getElementById('play-icon').innerHTML = '<polygon points="6 4 20 12 6 20 6 4"/>';
+      }
+
+      function rebuild() {
+        stopTimer();
+        frames = mode === 'safety' ? buildSafetyFrames(avail, alloc, maxM) : buildRequestFrames();
+        stepIdx = 0;
+        renderFrame();
+      }
+
+      function loadPreset(key) {
+        const p = PRESETS[key];
+        n = p.n;
+        m = p.m;
+        avail = [...p.avail];
+        alloc = p.alloc.map(r => [...r]);
+        maxM = p.max.map(r => [...r]);
+        document.getElementById('proc-count').value = String(n);
+        document.getElementById('res-count').value = String(m);
+        renderInputs();
+        rebuild();
+      }
+
+      function resizeMatrix(newN, newM) {
+        n = newN;
+        m = newM;
+        while (avail.length < m) avail.push(2);
+        avail = avail.slice(0, m);
+        while (alloc.length < n) alloc.push(Array(m).fill(0));
+        while (maxM.length < n) maxM.push(Array(m).fill(2));
+        alloc = alloc.slice(0, n).map(r => { while (r.length < m) r.push(0); return r.slice(0, m); });
+        maxM = maxM.slice(0, n).map((r, i) => { while (r.length < m) r.push(2); return r.slice(0, m).map((v, j) => Math.max(v, alloc[i][j])); });
+        while (reqVec.length < m) reqVec.push(0);
+        renderInputs();
+        rebuild();
+      }
+
+      function stepNext() {
+        if (stepIdx < frames.length - 1) {
+          stepIdx++;
+          renderFrame();
+          if (stepIdx === frames.length - 1) stopTimer();
+        } else {
+          stopTimer();
+        }
+      }
+
+      // Tabs
+      function setMode(nextMode) {
+        mode = nextMode;
+        const isSafety = mode === 'safety';
+        document.getElementById('tab-safety').className = isSafety
+          ? 'px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold bg-white text-[#4f46e5] shadow-xs transition'
+          : 'px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold text-[#475569] hover:text-[#0f172a] transition';
+        document.getElementById('tab-request').className = !isSafety
+          ? 'px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold bg-white text-[#4f46e5] shadow-xs transition'
+          : 'px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold text-[#475569] hover:text-[#0f172a] transition';
+        const rb = document.getElementById('request-bar');
+        if (isSafety) { rb.classList.add('hidden'); rb.classList.remove('flex'); }
+        else { rb.classList.remove('hidden'); rb.classList.add('flex'); }
+        rebuild();
+      }
+
+      document.getElementById('tab-safety').addEventListener('click', () => setMode('safety'));
+      document.getElementById('tab-request').addEventListener('click', () => setMode('request'));
+      document.getElementById('preset-select').addEventListener('change', (e) => { loadPreset(e.target.value); toast('Đã nạp bộ đề mẫu.'); });
+      document.getElementById('proc-count').addEventListener('change', (e) => resizeMatrix(Number(e.target.value), m));
+      document.getElementById('res-count').addEventListener('change', (e) => resizeMatrix(n, Number(e.target.value)));
+      document.getElementById('req-pid').addEventListener('change', (e) => { reqPid = Number(e.target.value); rebuild(); });
+      document.getElementById('apply-req-btn').addEventListener('click', () => { rebuild(); toast('Đã cập nhật bài toán Request.'); });
+
+      document.querySelectorAll('.quick-req').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const vals = btn.dataset.req.split(',').map(Number);
+          const pidMatch = btn.textContent.match(/P(\d+)/);
+          if (pidMatch) reqPid = Math.min(n - 1, Number(pidMatch[1]));
+          reqVec = vals.slice(0, m);
+          while (reqVec.length < m) reqVec.push(0);
+          renderInputs();
+          rebuild();
+        });
+      });
+
+      document.getElementById('btn-play').addEventListener('click', () => {
+        if (timer) { stopTimer(); return; }
+        if (stepIdx >= frames.length - 1) stepIdx = 0;
+        stepNext();
+        const ms = SPEED_MAP[document.getElementById('speed-slider').value].ms;
+        timer = setInterval(stepNext, ms);
+        document.getElementById('play-label').textContent = 'Tạm dừng';
+        document.getElementById('play-icon').innerHTML = '<rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>';
+      });
+      document.getElementById('btn-step').addEventListener('click', () => { stopTimer(); stepNext(); });
+      document.getElementById('btn-prev').addEventListener('click', () => { stopTimer(); if (stepIdx > 0) { stepIdx--; renderFrame(); } });
+      document.getElementById('btn-reset').addEventListener('click', () => { stopTimer(); stepIdx = 0; renderFrame(); });
+      document.getElementById('speed-slider').addEventListener('input', (e) => {
+        const cfg = SPEED_MAP[e.target.value];
+        document.getElementById('speed-label').textContent = cfg.label;
+        if (timer) { clearInterval(timer); timer = setInterval(stepNext, cfg.ms); }
+      });
+
+      loadPreset('safe5');
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>3. Quản lý Bộ nhớ &amp; Bộ nhớ ảo — OS Visual Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="shared/common.css" />
+  <style>
+    .font-mono-num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+  </style>
+</head>
+<body data-page="memory" class="min-h-screen flex flex-col">
+  <div id="os-nav"></div>
+
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 space-y-4">
+    <!-- Top Header + 3 Tabs -->
+    <section class="dsa-card p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+      <div>
+        <span class="px-2 py-0.5 rounded bg-sky-50 text-sky-700 font-mono-num text-[11px] font-bold">CHƯƠNG 3 • MEMORY MANAGEMENT</span>
+        <h1 class="text-xl sm:text-2xl font-extrabold text-[#0f172a] mt-0.5">Bộ nhớ chính &amp; Bộ nhớ ảo</h1>
+      </div>
+
+      <div role="tablist" aria-label="Chủ đề bộ nhớ" class="inline-flex flex-wrap p-1 bg-[#f1f5f9] rounded-xl border border-[#e2e8f0] gap-1 self-start lg:self-auto">
+        <button id="m-tab-contig" role="tab" aria-selected="true" class="m-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold bg-white text-[#4f46e5] shadow-xs transition">1. First / Best / Worst-fit</button>
+        <button id="m-tab-addr" role="tab" aria-selected="false" class="m-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold text-[#475569] hover:text-[#0f172a] transition">2. Phân đoạn / Phân trang &amp; EAT</button>
+        <button id="m-tab-page" role="tab" aria-selected="false" class="m-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold text-[#475569] hover:text-[#0f172a] transition">3. Thay thế trang (FIFO / LRU / OPT)</button>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 1: CONTIGUOUS ALLOCATION                              -->
+    <!-- ========================================================= -->
+    <section id="panel-contig" class="space-y-4">
+      <div class="dsa-card p-4 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="inline-flex p-1 bg-[#f1f5f9] rounded-xl border border-[#e2e8f0]">
+            <button data-fit="first" class="fit-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-[#4f46e5] shadow-xs">First-fit</button>
+            <button data-fit="best" class="fit-btn px-3 py-1.5 rounded-lg text-xs font-bold text-[#475569]">Best-fit</button>
+            <button data-fit="worst" class="fit-btn px-3 py-1.5 rounded-lg text-xs font-bold text-[#475569]">Worst-fit</button>
+          </div>
+          <label for="proc-size-inp" class="text-xs font-semibold text-[#475569] ml-1">Tiến trình (KB):</label>
+          <input id="proc-size-inp" type="number" min="10" max="600" value="212" class="font-mono-num w-20 h-9 px-2 rounded-lg border border-[#cbd5e1] text-sm font-bold text-center" />
+          <button id="alloc-btn" type="button" class="dsa-btn dsa-btn-primary !min-h-[36px] text-xs">Cấp phát</button>
+          <button id="alloc-sample-btn" type="button" class="dsa-btn !min-h-[36px] text-xs">Chạy chuỗi mẫu (212, 417, 112, 426)</button>
+        </div>
+        <button id="contig-reset-btn" type="button" class="dsa-btn !min-h-[36px] text-xs">Đặt lại lỗ trống gốc</button>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div class="lg:col-span-8 dsa-card p-4 space-y-3">
+          <div class="dsa-step-banner">
+            <span id="contig-dot" class="w-2.5 h-2.5 rounded-full bg-[#4f46e5] shrink-0"></span>
+            <span id="contig-banner">Lỗ trống ban đầu: [100 KB] · [500 KB] · [200 KB] · [300 KB] · [600 KB].</span>
+          </div>
+
+          <div id="ram-strip" class="space-y-2.5 pt-1"></div>
+        </div>
+
+        <aside class="lg:col-span-4 dsa-card p-4 space-y-3">
+          <h2 class="text-sm font-extrabold text-[#0f172a]">Phân mảnh bộ nhớ</h2>
+          <div class="grid grid-cols-2 gap-2">
+            <div class="p-2.5 rounded-xl bg-[#f8fafc] border border-[#e2e8f0]">
+              <div class="text-[10px] font-bold uppercase text-[#64748b]">Tổng trống còn lại</div>
+              <div id="contig-free-total" class="font-mono-num text-base font-extrabold text-[#0f172a]">1700 KB</div>
+            </div>
+            <div class="p-2.5 rounded-xl bg-[#f8fafc] border border-[#e2e8f0]">
+              <div class="text-[10px] font-bold uppercase text-[#64748b]">Lỗ trống lớn nhất</div>
+              <div id="contig-max-hole" class="font-mono-num text-base font-extrabold text-emerald-700">600 KB</div>
+            </div>
+          </div>
+          <div class="text-xs text-[#475569] space-y-2">
+            <div class="p-2.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-950">
+              <strong>Phân mảnh ngoài (External):</strong> Tổng vùng trống đủ nhưng bị chia nhỏ rời rạc nên không cấp được. Khắc phục: <strong>Compaction</strong> hoặc <strong>Paging</strong>.
+            </div>
+            <div class="p-2.5 rounded-lg bg-sky-50 border border-sky-200 text-sky-950">
+              <strong>Phân mảnh trong (Internal):</strong> Phần dư thừa bên trong khung/khối cố định đã cấp cho tiến trình.
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 2: ADDRESS TRANSLATION & EAT (TLB)                    -->
+    <!-- ========================================================= -->
+    <section id="panel-addr" class="hidden space-y-4">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <!-- Segmentation -->
+        <div class="dsa-card p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-extrabold text-[#0f172a]">Phân đoạn (Segmentation): &lt;s, d&gt; → Physical</h2>
+            <span class="font-mono-num text-[11px] font-bold px-2 py-0.5 rounded bg-[#eef2ff] text-[#4f46e5]">d &lt; limit</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <label for="seg-s" class="font-semibold text-[#475569]">Segment s =</label>
+            <select id="seg-s" class="font-mono-num h-9 px-2.5 font-bold rounded-lg border border-[#cbd5e1] bg-[#f8fafc]">
+              <option value="0">0 (Base=219, Limit=600)</option>
+              <option value="1">1 (Base=2300, Limit=14)</option>
+              <option value="2">2 (Base=90, Limit=100)</option>
+              <option value="3">3 (Base=1327, Limit=580)</option>
+            </select>
+            <label for="seg-d" class="font-semibold text-[#475569]">Offset d =</label>
+            <input id="seg-d" type="number" min="0" max="2000" value="430" class="font-mono-num w-20 h-9 px-2 rounded-lg border border-[#cbd5e1] text-center font-bold" />
+          </div>
+          <div id="seg-result" class="p-3 rounded-xl border font-mono-num text-xs sm:text-sm"></div>
+        </div>
+
+        <!-- Paging -->
+        <div class="dsa-card p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-extrabold text-[#0f172a]">Phân trang (Paging): &lt;p, d&gt; → f × PageSize + d</h2>
+            <span class="font-mono-num text-[11px] font-bold px-2 py-0.5 rounded bg-emerald-50 text-emerald-700">Không phân mảnh ngoài</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <label for="pg-size" class="font-semibold text-[#475569]">Page Size:</label>
+            <select id="pg-size" class="font-mono-num h-9 px-2 font-bold rounded-lg border border-[#cbd5e1] bg-[#f8fafc]">
+              <option value="1024">1024 B (1 KB)</option>
+              <option value="4096" selected>4096 B (4 KB)</option>
+            </select>
+            <label for="pg-num" class="font-semibold text-[#475569]">Page p:</label>
+            <select id="pg-num" class="font-mono-num h-9 px-2 font-bold rounded-lg border border-[#cbd5e1] bg-[#f8fafc]">
+              <option value="0">0 → f=5</option>
+              <option value="1">1 → f=2</option>
+              <option value="2">2 → f=7</option>
+              <option value="3">3 → f=1</option>
+            </select>
+            <label for="pg-d" class="font-semibold text-[#475569]">Offset d:</label>
+            <input id="pg-d" type="number" min="0" max="4095" value="256" class="font-mono-num w-20 h-9 px-2 rounded-lg border border-[#cbd5e1] text-center font-bold" />
+          </div>
+          <div id="pg-result" class="p-3 rounded-xl border font-mono-num text-xs sm:text-sm"></div>
+        </div>
+      </div>
+
+      <!-- TLB EAT Calculator -->
+      <div class="dsa-card p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm sm:text-base font-extrabold text-[#0f172a]">Thời gian truy cập hiệu dụng với TLB (EAT)</h2>
+            <p class="font-mono-num text-xs text-[#64748b]">EAT = P × t_hit + (1 − P) × t_miss &nbsp;·&nbsp; t_hit = TLB + RAM &nbsp;·&nbsp; t_miss = TLB + 2×RAM</p>
+          </div>
+          <div id="eat-output" class="font-mono-num text-lg font-extrabold px-3.5 py-2 rounded-xl bg-[#eef2ff] text-[#4f46e5]">EAT = 122.0 ns</div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+          <div class="p-3 rounded-xl bg-[#f8fafc] border border-[#e2e8f0] space-y-1">
+            <div class="flex justify-between font-bold"><span>Tỷ lệ TLB Hit (P)</span><span id="tlb-p-val" class="font-mono-num text-[#4f46e5]">80%</span></div>
+            <input id="tlb-p" type="range" min="0" max="100" value="80" class="w-full accent-[#4f46e5]" />
+          </div>
+          <div class="p-3 rounded-xl bg-[#f8fafc] border border-[#e2e8f0] space-y-1">
+            <label for="tlb-time" class="font-bold block">Thời gian tra TLB (ns)</label>
+            <input id="tlb-time" type="number" min="1" max="100" value="20" class="font-mono-num w-full h-8 px-2 rounded border border-[#cbd5e1] font-bold" />
+          </div>
+          <div class="p-3 rounded-xl bg-[#f8fafc] border border-[#e2e8f0] space-y-1">
+            <label for="ram-time" class="font-bold block">Thời gian truy cập RAM (ns)</label>
+            <input id="ram-time" type="number" min="10" max="500" value="100" class="font-mono-num w-full h-8 px-2 rounded border border-[#cbd5e1] font-bold" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 3: PAGE REPLACEMENT (FIFO / LRU / OPT)                -->
+    <!-- ========================================================= -->
+    <section id="panel-page" class="hidden space-y-4">
+      <div class="dsa-card p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="inline-flex p-1 bg-[#f1f5f9] rounded-xl border border-[#e2e8f0]">
+            <button data-pr="fifo" class="pr-btn px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold bg-white text-[#4f46e5] shadow-xs">FIFO</button>
+            <button data-pr="lru" class="pr-btn px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold text-[#475569]">LRU</button>
+            <button data-pr="opt" class="pr-btn px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold text-[#475569]">OPT (Optimal)</button>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <label for="pr-frames" class="font-semibold text-[#475569]">Số khung trang:</label>
+            <select id="pr-frames" class="font-mono-num h-9 px-2 font-bold rounded-lg border border-[#cbd5e1] bg-[#f8fafc]">
+              <option value="3" selected>3 frames</option>
+              <option value="4">4 frames</option>
+              <option value="5">5 frames</option>
+            </select>
+            <select id="pr-preset" class="h-9 px-2.5 font-semibold rounded-lg border border-[#cbd5e1] bg-[#f8fafc]">
+              <option value="std">Chuỗi chuẩn (7,0,1,2,0,3,0,4,2,3,0,3,2)</option>
+              <option value="belady">Nghịch lý Belady (1,2,3,4,1,2,5,1,2,3,4,5)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[#e2e8f0]">
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="pr-play" type="button" class="dsa-btn dsa-btn-primary">
+              <svg id="pr-play-icon" width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+              <span id="pr-play-label">Chạy</span>
+            </button>
+            <button id="pr-prev" type="button" class="dsa-btn">Lùi</button>
+            <button id="pr-step" type="button" class="dsa-btn">Từng bước</button>
+            <button id="pr-end" type="button" class="dsa-btn">Xem hết</button>
+            <button id="pr-reset" type="button" class="dsa-btn">Đặt lại</button>
+          </div>
+
+          <div class="flex items-center gap-2 flex-1 sm:flex-initial">
+            <input id="pr-ref-input" type="text" value="7, 0, 1, 2, 0, 3, 0, 4, 2, 3, 0, 3, 2" aria-label="Chuỗi tham chiếu trang" class="font-mono-num h-9 px-2.5 rounded-lg border border-[#cbd5e1] text-xs font-semibold w-full sm:w-64" />
+            <button id="pr-apply-ref" type="button" class="dsa-btn !min-h-[36px] text-xs">Áp dụng</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="dsa-card p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="dsa-step-banner flex-1 min-w-[220px]">
+            <span id="pr-dot" class="w-2.5 h-2.5 rounded-full bg-[#4f46e5] shrink-0"></span>
+            <span id="pr-banner">Nhấn Chạy hoặc Từng bước để mô phỏng thay thế trang.</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="pr-faults" class="font-mono-num text-xs font-extrabold px-2.5 py-1.5 rounded-lg bg-rose-50 text-rose-700 border border-rose-200">Page Faults: 0</span>
+            <span id="pr-hits" class="font-mono-num text-xs font-extrabold px-2.5 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200">Hits: 0</span>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto pb-1">
+          <div id="pr-grid" class="inline-flex gap-2 min-w-full"></div>
+        </div>
+
+        <div class="flex flex-wrap gap-2 pt-2 border-t border-[#e2e8f0] text-xs text-[#475569]">
+          <span class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-800 font-medium"><strong>Belady's Anomaly:</strong> Tăng frame nhưng Page Fault lại tăng (chỉ gặp ở FIFO, không gặp ở LRU &amp; OPT).</span>
+          <span class="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-800 font-medium"><strong>Thrashing:</strong> Thiếu frame → đổi trang liên tục → CPU utilization tụt dốc.</span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="shared/os-nav.js"></script>
+  <script>
+    (() => {
+      const toast = (msg) => { if (typeof window.showToast === 'function') window.showToast(msg); };
+
+      // Main Tab Switcher
+      const tabs = {
+        contig: { btn: document.getElementById('m-tab-contig'), panel: document.getElementById('panel-contig') },
+        addr:   { btn: document.getElementById('m-tab-addr'),   panel: document.getElementById('panel-addr') },
+        page:   { btn: document.getElementById('m-tab-page'),   panel: document.getElementById('panel-page') }
+      };
+      Object.entries(tabs).forEach(([k, { btn }]) => {
+        btn.addEventListener('click', () => {
+          Object.entries(tabs).forEach(([key, obj]) => {
+            const active = key === k;
+            obj.btn.setAttribute('aria-selected', String(active));
+            obj.btn.className = active
+              ? 'm-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold bg-white text-[#4f46e5] shadow-xs transition'
+              : 'm-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold text-[#475569] hover:text-[#0f172a] transition';
+            obj.panel.classList.toggle('hidden', !active);
+          });
+        });
+      });
+
+      // =====================================================
+      // 1. CONTIGUOUS ALLOCATION (First / Best / Worst-fit)
+      // =====================================================
+      let fitAlgo = 'first';
+      let blocks = [];
+      let procCounter = 1;
+
+      function resetContig() {
+        blocks = [
+          { id: 'H1', total: 100, allocs: [] },
+          { id: 'H2', total: 500, allocs: [] },
+          { id: 'H3', total: 200, allocs: [] },
+          { id: 'H4', total: 300, allocs: [] },
+          { id: 'H5', total: 600, allocs: [] }
+        ];
+        procCounter = 1;
+        renderContig('Lỗ trống ban đầu: [100 KB] · [500 KB] · [200 KB] · [300 KB] · [600 KB].', '#4f46e5');
+      }
+
+      function freeOf(b) {
+        return b.total - b.allocs.reduce((s, a) => s + a.size, 0);
+      }
+
+      function allocateProcess(size) {
+        const s = Math.max(1, Math.floor(Number(size) || 0));
+        let chosenIdx = -1;
+
+        if (fitAlgo === 'first') {
+          chosenIdx = blocks.findIndex(b => freeOf(b) >= s);
+        } else if (fitAlgo === 'best') {
+          let bestFree = Infinity;
+          blocks.forEach((b, idx) => {
+            const f = freeOf(b);
+            if (f >= s && f < bestFree) { bestFree = f; chosenIdx = idx; }
+          });
+        } else {
+          let worstFree = -1;
+          blocks.forEach((b, idx) => {
+            const f = freeOf(b);
+            if (f >= s && f > worstFree) { worstFree = f; chosenIdx = idx; }
+          });
+        }
+
+        const pid = `P${procCounter++}`;
+        if (chosenIdx === -1) {
+          renderContig(`${pid} (${s} KB): KHÔNG ĐỦ lỗ trống liên tục phù hợp (Phân mảnh ngoài)!`, '#f43f5e');
+          toast(`Không thể cấp phát ${pid} (${s} KB).`);
+          return;
+        }
+        const before = freeOf(blocks[chosenIdx]);
+        blocks[chosenIdx].allocs.push({ pid, size: s });
+        renderContig(`${fitAlgo.toUpperCase()}: cấp ${pid} (${s} KB) vào ${blocks[chosenIdx].id} (trống ${before} → còn ${freeOf(blocks[chosenIdx])} KB).`, '#10b981');
+      }
+
+      function renderContig(msg, dotColor) {
+        document.getElementById('contig-banner').textContent = msg;
+        document.getElementById('contig-dot').style.backgroundColor = dotColor;
+
+        const strip = document.getElementById('ram-strip');
+        strip.innerHTML = '';
+        let totalFree = 0, maxFree = 0;
+
+        blocks.forEach(b => {
+          const rem = freeOf(b);
+          totalFree += rem;
+          if (rem > maxFree) maxFree = rem;
+
+          const row = document.createElement('div');
+          row.className = 'rounded-xl border border-[#cbd5e1] bg-[#f8fafc] p-2.5 space-y-1.5';
+          const hdr = document.createElement('div');
+          hdr.className = 'flex items-center justify-between text-xs font-mono-num';
+          hdr.innerHTML = `<span class="font-bold text-[#0f172a]">${b.id} (Tổng ${b.total} KB)</span><span class="font-bold ${rem > 0 ? 'text-emerald-700' : 'text-[#94a3b8]'}">Còn trống: ${rem} KB</span>`;
+          row.appendChild(hdr);
+
+          const bar = document.createElement('div');
+          bar.className = 'h-10 w-full rounded-lg bg-white border border-[#cbd5e1] flex overflow-hidden';
+          b.allocs.forEach(a => {
+            const seg = document.createElement('div');
+            seg.className = 'h-full bg-[#4f46e5] text-white border-r border-white/40 flex items-center justify-center font-mono-num text-xs font-bold';
+            seg.style.width = `${(a.size / b.total) * 100}%`;
+            seg.textContent = `${a.pid} (${a.size})`;
+            bar.appendChild(seg);
+          });
+          if (rem > 0) {
+            const freeSeg = document.createElement('div');
+            freeSeg.className = 'h-full bg-emerald-50 text-emerald-800 flex items-center justify-center font-mono-num text-xs font-semibold flex-1';
+            freeSeg.textContent = `Trống ${rem} KB`;
+            bar.appendChild(freeSeg);
+          }
+          row.appendChild(bar);
+          strip.appendChild(row);
+        });
+
+        document.getElementById('contig-free-total').textContent = `${totalFree} KB`;
+        document.getElementById('contig-max-hole').textContent = `${maxFree} KB`;
+      }
+
+      document.querySelectorAll('.fit-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          fitAlgo = btn.dataset.fit;
+          document.querySelectorAll('.fit-btn').forEach(b => {
+            b.className = b.dataset.fit === fitAlgo
+              ? 'fit-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-[#4f46e5] shadow-xs'
+              : 'fit-btn px-3 py-1.5 rounded-lg text-xs font-bold text-[#475569]';
+          });
+          resetContig();
+        });
+      });
+
+      document.getElementById('alloc-btn').addEventListener('click', () => allocateProcess(document.getElementById('proc-size-inp').value));
+      document.getElementById('alloc-sample-btn').addEventListener('click', () => {
+        resetContig();
+        [212, 417, 112, 426].forEach(sz => allocateProcess(sz));
+      });
+      document.getElementById('contig-reset-btn').addEventListener('click', resetContig);
+      resetContig();
+
+      // =====================================================
+      // 2. ADDRESS TRANSLATION & EAT
+      // =====================================================
+      const SEG_TABLE = [
+        { base: 219, limit: 600 },
+        { base: 2300, limit: 14 },
+        { base: 90, limit: 100 },
+        { base: 1327, limit: 580 }
+      ];
+      const PAGE_TABLE = [5, 2, 7, 1];
+
+      function updateTranslation() {
+        const s = Number(document.getElementById('seg-s').value);
+        const d = Math.max(0, Math.floor(Number(document.getElementById('seg-d').value) || 0));
+        const seg = SEG_TABLE[s];
+        const segRes = document.getElementById('seg-result');
+        if (d < seg.limit) {
+          segRes.className = 'p-3 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-950 font-mono-num text-xs sm:text-sm';
+          segRes.innerHTML = `d (${d}) &lt; limit (${seg.limit}) → Hợp lệ<br/><strong>Physical = ${seg.base} + ${d} = ${seg.base + d}</strong>`;
+        } else {
+          segRes.className = 'p-3 rounded-xl border border-rose-200 bg-rose-50 text-rose-950 font-mono-num text-xs sm:text-sm';
+          segRes.innerHTML = `d (${d}) &gt;= limit (${seg.limit}) → <strong>TRAP (Lỗi truy cập bộ nhớ)</strong>`;
+        }
+
+        const pgSize = Number(document.getElementById('pg-size').value);
+        const p = Number(document.getElementById('pg-num').value);
+        const pd = Math.max(0, Math.floor(Number(document.getElementById('pg-d').value) || 0));
+        const f = PAGE_TABLE[p];
+        const pgRes = document.getElementById('pg-result');
+        if (pd >= pgSize) {
+          pgRes.className = 'p-3 rounded-xl border border-rose-200 bg-rose-50 text-rose-950 font-mono-num text-xs sm:text-sm';
+          pgRes.innerHTML = `Offset d (${pd}) phải nhỏ hơn Page Size (${pgSize}).`;
+        } else {
+          pgRes.className = 'p-3 rounded-xl border border-[#c7d2fe] bg-[#eef2ff] text-[#1e1b4b] font-mono-num text-xs sm:text-sm';
+          pgRes.innerHTML = `Page ${p} → Frame f = ${f}<br/><strong>Physical = ${f} × ${pgSize} + ${pd} = ${f * pgSize + pd}</strong>`;
+        }
+      }
+
+      function updateEAT() {
+        const p = Number(document.getElementById('tlb-p').value) / 100;
+        const tlb = Math.max(1, Number(document.getElementById('tlb-time').value) || 20);
+        const ram = Math.max(1, Number(document.getElementById('ram-time').value) || 100);
+        document.getElementById('tlb-p-val').textContent = `${Math.round(p * 100)}%`;
+        const hit = tlb + ram;
+        const miss = tlb + 2 * ram;
+        const eat = p * hit + (1 - p) * miss;
+        document.getElementById('eat-output').textContent = `EAT = ${eat.toFixed(1)} ns`;
+      }
+
+      ['seg-s', 'seg-d', 'pg-size', 'pg-num', 'pg-d'].forEach(id => document.getElementById(id).addEventListener('input', updateTranslation));
+      ['tlb-p', 'tlb-time', 'ram-time'].forEach(id => document.getElementById(id).addEventListener('input', updateEAT));
+      updateTranslation();
+      updateEAT();
+
+      // =====================================================
+      // 3. PAGE REPLACEMENT (FIFO / LRU / OPT)
+      // =====================================================
+      let prAlgo = 'fifo';
+      let prRef = [7, 0, 1, 2, 0, 3, 0, 4, 2, 3, 0, 3, 2];
+      let prFrameCount = 3;
+      let prSteps = [];
+      let prIdx = 0;
+      let prTimer = null;
+
+      function simulatePageReplacement() {
+        const frames = Array(prFrameCount).fill(null);
+        const fifoQueue = [];
+        const lastUsed = new Map();
+        const steps = [];
+        let faults = 0, hits = 0;
+
+        prRef.forEach((page, t) => {
+          const hitPos = frames.indexOf(page);
+          let status = 'hit';
+          let victim = null;
+          let replacedSlot = hitPos;
+          let note = `Trang ${page} đã có ở Frame ${hitPos} → HIT`;
+
+          if (hitPos !== -1) {
+            hits++;
+            lastUsed.set(page, t);
+          } else {
+            status = 'fault';
+            faults++;
+            const emptySlot = frames.indexOf(null);
+            if (emptySlot !== -1) {
+              frames[emptySlot] = page;
+              fifoQueue.push(page);
+              lastUsed.set(page, t);
+              replacedSlot = emptySlot;
+              note = `Trang ${page} chưa có → FAULT, nạp vào Frame ${emptySlot} (đang trống).`;
+            } else {
+              if (prAlgo === 'fifo') {
+                victim = fifoQueue.shift();
+                replacedSlot = frames.indexOf(victim);
+                frames[replacedSlot] = page;
+                fifoQueue.push(page);
+                note = `FAULT: FIFO thay trang ${victim} (vào sớm nhất) bằng ${page}.`;
+              } else if (prAlgo === 'lru') {
+                let minT = Infinity;
+                frames.forEach((p, idx) => {
+                  const u = lastUsed.get(p) ?? -1;
+                  if (u < minT) { minT = u; victim = p; replacedSlot = idx; }
+                });
+                frames[replacedSlot] = page;
+                lastUsed.set(page, t);
+                note = `FAULT: LRU thay trang ${victim} (lâu chưa dùng nhất) bằng ${page}.`;
+              } else {
+                let farthest = -1;
+                frames.forEach((p, idx) => {
+                  const nextIdx = prRef.indexOf(p, t + 1);
+                  const dist = nextIdx === -1 ? Infinity : nextIdx;
+                  if (dist > farthest) { farthest = dist; victim = p; replacedSlot = idx; }
+                });
+                frames[replacedSlot] = page;
+                note = `FAULT: OPT thay trang ${victim} (${farthest === Infinity ? 'không dùng nữa' : `dùng xa nhất ở bước ${farthest + 1}`}) bằng ${page}.`;
+              }
+            }
+          }
+
+          steps.push({
+            t, page, status, victim, replacedSlot,
+            frames: [...frames],
+            faults, hits, note
+          });
+        });
+        return steps;
+      }
+
+      function renderPr() {
+        const cur = prSteps[prIdx];
+        document.getElementById('pr-banner').textContent = cur ? `Bước ${prIdx + 1}/${prSteps.length}: ${cur.note}` : 'Sẵn sàng.';
+        document.getElementById('pr-dot').style.backgroundColor = !cur ? '#4f46e5' : (cur.status === 'hit' ? '#10b981' : '#f43f5e');
+        document.getElementById('pr-faults').textContent = `Page Faults: ${cur ? cur.faults : 0}`;
+        document.getElementById('pr-hits').textContent = `Hits: ${cur ? cur.hits : 0}`;
+
+        const grid = document.getElementById('pr-grid');
+        grid.innerHTML = '';
+
+        prRef.forEach((page, colIdx) => {
+          const done = colIdx <= prIdx;
+          const st = prSteps[colIdx];
+          const isCur = colIdx === prIdx;
+
+          const col = document.createElement('div');
+          col.className = `flex flex-col items-center gap-1.5 min-w-[46px] p-1.5 rounded-xl border transition ${
+            isCur ? 'border-[#4f46e5] bg-[#eef2ff]/60' : 'border-[#e2e8f0] bg-[#f8fafc]'
+          }`;
+
+          const hdr = document.createElement('div');
+          hdr.className = `font-mono-num text-xs font-extrabold w-8 h-7 rounded-md flex items-center justify-center ${
+            isCur ? 'bg-[#4f46e5] text-white' : 'bg-white border border-[#cbd5e1] text-[#0f172a]'
+          }`;
+          hdr.textContent = String(page);
+          col.appendChild(hdr);
+
+          for (let r = 0; r < prFrameCount; r++) {
+            const val = done ? st.frames[r] : null;
+            const isTarget = done && st.replacedSlot === r;
+            let cls = 'bg-white border-[#e2e8f0] text-[#94a3b8]';
+            if (done && val !== null) {
+              if (isTarget && st.status === 'fault') cls = 'bg-rose-100 border-rose-400 text-rose-900';
+              else if (isTarget && st.status === 'hit') cls = 'bg-emerald-100 border-emerald-400 text-emerald-900';
+              else cls = 'bg-white border-[#cbd5e1] text-[#0f172a]';
+            }
+            const cell = document.createElement('div');
+            cell.className = `font-mono-num text-xs font-bold w-8 h-8 rounded-md border flex items-center justify-center ${cls}`;
+            cell.textContent = val === null ? '·' : String(val);
+            col.appendChild(cell);
+          }
+
+          const badge = document.createElement('span');
+          badge.className = `font-mono-num text-[10px] font-extrabold px-1.5 py-0.5 rounded ${
+            !done ? 'text-[#cbd5e1]' : st.status === 'hit' ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'
+          }`;
+          badge.textContent = !done ? '—' : (st.status === 'hit' ? 'HIT' : 'FAULT');
+          col.appendChild(badge);
+
+          grid.appendChild(col);
+        });
+      }
+
+      function stopPrTimer() {
+        if (prTimer) { clearInterval(prTimer); prTimer = null; }
+        document.getElementById('pr-play-label').textContent = 'Chạy';
+        document.getElementById('pr-play-icon').innerHTML = '<polygon points="6 4 20 12 6 20 6 4"/>';
+      }
+
+      function rebuildPr() {
+        stopPrTimer();
+        prSteps = simulatePageReplacement();
+        prIdx = 0;
+        renderPr();
+      }
+
+      document.querySelectorAll('.pr-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          prAlgo = btn.dataset.pr;
+          document.querySelectorAll('.pr-btn').forEach(b => {
+            b.className = b.dataset.pr === prAlgo
+              ? 'pr-btn px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold bg-white text-[#4f46e5] shadow-xs'
+              : 'pr-btn px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold text-[#475569]';
+          });
+          rebuildPr();
+        });
+      });
+
+      document.getElementById('pr-frames').addEventListener('change', (e) => { prFrameCount = Number(e.target.value); rebuildPr(); });
+      document.getElementById('pr-preset').addEventListener('change', (e) => {
+        const s = e.target.value === 'belady' ? '1, 2, 3, 4, 1, 2, 5, 1, 2, 3, 4, 5' : '7, 0, 1, 2, 0, 3, 0, 4, 2, 3, 0, 3, 2';
+        document.getElementById('pr-ref-input').value = s;
+        prRef = s.split(',').map(x => Number(x.trim())).filter(n => !isNaN(n));
+        rebuildPr();
+      });
+
+      document.getElementById('pr-apply-ref').addEventListener('click', () => {
+        const arr = document.getElementById('pr-ref-input').value.split(/[\s,]+/).map(Number).filter(n => !isNaN(n));
+        if (arr.length < 2 || arr.length > 20) { toast('Nhập từ 2 đến 20 số trang.'); return; }
+        prRef = arr;
+        rebuildPr();
+      });
+
+      document.getElementById('pr-play').addEventListener('click', () => {
+        if (prTimer) { stopPrTimer(); return; }
+        if (prIdx >= prSteps.length - 1) prIdx = 0;
+        prTimer = setInterval(() => {
+          if (prIdx < prSteps.length - 1) { prIdx++; renderPr(); }
+          else stopPrTimer();
+        }, 550);
+        document.getElementById('pr-play-label').textContent = 'Tạm dừng';
+        document.getElementById('pr-play-icon').innerHTML = '<rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>';
+      });
+
+      document.getElementById('pr-step').addEventListener('click', () => { stopPrTimer(); if (prIdx < prSteps.length - 1) { prIdx++; renderPr(); } });
+      document.getElementById('pr-prev').addEventListener('click', () => { stopPrTimer(); if (prIdx > 0) { prIdx--; renderPr(); } });
+      document.getElementById('pr-end').addEventListener('click', () => { stopPrTimer(); prIdx = Math.max(0, prSteps.length - 1); renderPr(); });
+      document.getElementById('pr-reset').addEventListener('click', () => { stopPrTimer(); prIdx = 0; renderPr(); });
+
+      rebuildPr();
+    })();
+  </script>
+</body>
+</html>

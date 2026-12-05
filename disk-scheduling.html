@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>4. Lập lịch Đĩa &amp; Hiệu năng — OS Visual Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="shared/common.css" />
+  <style>
+    .font-mono-num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+  </style>
+</head>
+<body data-page="disk" class="min-h-screen flex flex-col">
+  <div id="os-nav"></div>
+
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 space-y-4">
+    <!-- Controls -->
+    <section class="dsa-card p-4 space-y-3">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div>
+          <span class="px-2 py-0.5 rounded bg-amber-50 text-amber-800 font-mono-num text-[11px] font-bold">CHƯƠNG 4 • DISK SCHEDULING</span>
+          <h1 class="text-xl sm:text-2xl font-extrabold text-[#0f172a] mt-0.5">Lập lịch Đĩa &amp; Quãng đường Đầu đọc</h1>
+        </div>
+
+        <div class="inline-flex flex-wrap p-1 bg-[#f1f5f9] rounded-xl border border-[#e2e8f0] gap-1 self-start lg:self-auto" role="group" aria-label="Thuật toán lập lịch đĩa">
+          <button data-algo="fcfs" class="d-algo px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-[#4f46e5] shadow-xs">FCFS</button>
+          <button data-algo="sstf" class="d-algo px-3 py-1.5 rounded-lg text-xs font-bold text-[#475569]">SSTF</button>
+          <button data-algo="scan" class="d-algo px-3 py-1.5 rounded-lg text-xs font-bold text-[#475569]">SCAN</button>
+          <button data-algo="cscan" class="d-algo px-3 py-1.5 rounded-lg text-xs font-bold text-[#475569]">C-SCAN</button>
+          <button data-algo="look" class="d-algo px-3 py-1.5 rounded-lg text-xs font-bold text-[#475569]">LOOK</button>
+          <button data-algo="clook" class="d-algo px-3 py-1.5 rounded-lg text-xs font-bold text-[#475569]">C-LOOK</button>
+        </div>
+      </div>
+
+      <!-- Inputs & Playback -->
+      <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[#e2e8f0] text-xs">
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="d-play" type="button" class="dsa-btn dsa-btn-primary">
+            <svg id="d-play-icon" width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+            <span id="d-play-label">Chạy</span>
+          </button>
+          <button id="d-prev" type="button" class="dsa-btn">Lùi</button>
+          <button id="d-step" type="button" class="dsa-btn">Từng bước</button>
+          <button id="d-end" type="button" class="dsa-btn">Xem hết</button>
+          <button id="d-reset" type="button" class="dsa-btn">Đặt lại</button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5">
+          <label class="font-semibold text-[#475569]">Head:
+            <input id="d-head" type="number" min="0" max="199" value="53" class="font-mono-num w-16 h-9 px-2 ml-1 rounded-lg border border-[#cbd5e1] text-center font-bold" />
+          </label>
+          <label class="font-semibold text-[#475569]">Max cyl:
+            <input id="d-max" type="number" min="50" max="999" value="199" class="font-mono-num w-16 h-9 px-2 ml-1 rounded-lg border border-[#cbd5e1] text-center font-bold" />
+          </label>
+          <label class="font-semibold text-[#475569]">Chiều:
+            <select id="d-dir" class="h-9 px-2 ml-1 rounded-lg border border-[#cbd5e1] font-bold bg-[#f8fafc]">
+              <option value="up" selected>Tăng (→ Max)</option>
+              <option value="down">Giảm (→ 0)</option>
+            </select>
+          </label>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-[#e2e8f0] text-xs">
+        <span class="font-semibold text-[#475569]">Hàng đợi Cylinder:</span>
+        <input id="d-queue" type="text" value="98, 183, 37, 122, 14, 124, 65, 67" class="font-mono-num flex-1 min-w-[220px] h-9 px-2.5 rounded-lg border border-[#cbd5e1] font-semibold" />
+        <button id="d-apply" type="button" class="dsa-btn !min-h-[36px] text-xs">Áp dụng</button>
+      </div>
+    </section>
+
+    <!-- Main Stage: SVG Chart + Step Breakdown -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+      <div class="lg:col-span-8 dsa-card p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="dsa-step-banner flex-1 min-w-[220px]">
+            <span id="d-dot" class="w-2.5 h-2.5 rounded-full bg-[#f59e0b] shrink-0"></span>
+            <span id="d-banner">Nhấn Chạy hoặc Từng bước để theo dõi đầu đọc di chuyển.</span>
+          </div>
+          <div class="font-mono-num text-sm font-extrabold px-3 py-1.5 rounded-lg bg-[#0f172a] text-white">
+            Tổng quãng đường: <span id="d-total" class="text-amber-300">0</span>
+          </div>
+        </div>
+
+        <div class="rounded-xl bg-[#f8fafc] border border-[#e2e8f0] p-3 overflow-x-auto">
+          <svg id="disk-svg" viewBox="0 0 700 320" class="w-full min-w-[540px] h-auto block" role="img" aria-label="Biểu đồ di chuyển đầu đọc đĩa"></svg>
+        </div>
+      </div>
+
+      <aside class="lg:col-span-4 space-y-4">
+        <div class="dsa-card p-4 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-extrabold text-[#0f172a]">Chi tiết từng chặng |a − b|</h2>
+            <span id="d-algo-badge" class="font-mono-num text-[11px] font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-800">FCFS</span>
+          </div>
+          <div id="d-segments" class="max-h-[240px] overflow-y-auto space-y-1.5 pr-0.5 text-xs font-mono-num"></div>
+        </div>
+
+        <!-- Disk Performance Calculator -->
+        <div class="dsa-card p-4 space-y-2.5">
+          <h2 class="text-sm font-extrabold text-[#0f172a]">Tính Hiệu năng Đĩa (Avg I/O Time)</h2>
+          <div class="grid grid-cols-2 gap-2 text-xs">
+            <label class="font-semibold text-[#475569]">Seek Time (ms)
+              <input id="perf-seek" type="number" step="0.5" value="5" class="font-mono-num mt-1 w-full h-8 px-2 rounded border border-[#cbd5e1] font-bold" />
+            </label>
+            <label class="font-semibold text-[#475569]">Tốc độ (RPM)
+              <input id="perf-rpm" type="number" step="100" value="7200" class="font-mono-num mt-1 w-full h-8 px-2 rounded border border-[#cbd5e1] font-bold" />
+            </label>
+            <label class="font-semibold text-[#475569]">Dung lượng (KB)
+              <input id="perf-size" type="number" step="1" value="4" class="font-mono-num mt-1 w-full h-8 px-2 rounded border border-[#cbd5e1] font-bold" />
+            </label>
+            <label class="font-semibold text-[#475569]">Transfer (MB/s)
+              <input id="perf-rate" type="number" step="10" value="100" class="font-mono-num mt-1 w-full h-8 px-2 rounded border border-[#cbd5e1] font-bold" />
+            </label>
+          </div>
+          <div id="perf-out" class="p-2.5 rounded-xl bg-[#eef2ff] border border-[#c7d2fe] font-mono-num text-xs text-[#1e1b4b] space-y-1"></div>
+        </div>
+      </aside>
+    </section>
+
+    <!-- PROS & CONS COMPARISON TABLE -->
+    <section class="dsa-card p-4 sm:p-5 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-sm sm:text-base font-extrabold text-[#0f172a]">Ưu &amp; Nhược điểm các thuật toán Lập lịch Đĩa</h2>
+          <p class="text-xs text-[#64748b]">Bấm vào một dòng để chuyển nhanh thuật toán trên biểu đồ</p>
+        </div>
+        <div class="flex flex-wrap gap-1.5 text-[11px] font-medium">
+          <span class="px-2 py-0.5 rounded bg-rose-50 text-rose-700">Starvation: SSTF</span>
+          <span class="px-2 py-0.5 rounded bg-sky-50 text-sky-700">Chờ đồng đều: C-SCAN / C-LOOK</span>
+          <span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700">Không đi thừa ra biên: LOOK / C-LOOK</span>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-xs border-collapse">
+          <thead>
+            <tr class="bg-[#f8fafc] text-[#475569] border-y border-[#e2e8f0] text-left">
+              <th class="py-2.5 px-3 font-bold whitespace-nowrap">Thuật toán</th>
+              <th class="py-2.5 px-3 font-bold">Ưu điểm</th>
+              <th class="py-2.5 px-3 font-bold">Nhược điểm</th>
+            </tr>
+          </thead>
+          <tbody id="disk-compare-tbody" class="divide-y divide-[#e2e8f0] text-[#334155]">
+            <tr data-algo-row="fcfs" class="cursor-pointer transition hover:bg-[#f8fafc]">
+              <td class="py-2.5 px-3 font-mono-num font-extrabold text-[#0f172a] whitespace-nowrap">FCFS</td>
+              <td class="py-2.5 px-3">Đơn giản, dễ cài đặt, công bằng tuyệt đối — <strong>không gây đói tài nguyên (Starvation)</strong>.</td>
+              <td class="py-2.5 px-3">Đầu đọc nhảy qua lại nhiều nên tổng quãng đường di chuyển lớn, thời gian seek kém tối ưu.</td>
+            </tr>
+            <tr data-algo-row="sstf" class="cursor-pointer transition hover:bg-[#f8fafc]">
+              <td class="py-2.5 px-3 font-mono-num font-extrabold text-[#0f172a] whitespace-nowrap">SSTF</td>
+              <td class="py-2.5 px-3">Giảm mạnh tổng quãng đường di chuyển và thời gian tìm kiếm trung bình so với FCFS.</td>
+              <td class="py-2.5 px-3">Tương tự SJF nên dễ gây <strong>Starvation</strong> cho các yêu cầu nằm xa đầu đọc; thời gian chờ chênh lệch lớn.</td>
+            </tr>
+            <tr data-algo-row="scan" class="cursor-pointer transition hover:bg-[#f8fafc]">
+              <td class="py-2.5 px-3 font-mono-num font-extrabold text-[#0f172a] whitespace-nowrap">SCAN <span class="text-[10px] font-semibold text-[#64748b]">(Thang máy)</span></td>
+              <td class="py-2.5 px-3">Không gây starvation, hiệu năng ổn định và thông lượng cao khi tải đĩa lớn.</td>
+              <td class="py-2.5 px-3">Đi thừa ra tận biên đĩa (<span class="font-mono-num">0</span> hoặc <span class="font-mono-num">199</span>) dù không có yêu cầu; thời gian chờ chưa đồng đều giữa các vùng.</td>
+            </tr>
+            <tr data-algo-row="cscan" class="cursor-pointer transition hover:bg-[#f8fafc]">
+              <td class="py-2.5 px-3 font-mono-num font-extrabold text-[#0f172a] whitespace-nowrap">C-SCAN</td>
+              <td class="py-2.5 px-3">Cung cấp <strong>thời gian chờ đồng đều hơn SCAN</strong> nhờ chỉ phục vụ theo một chiều cố định.</td>
+              <td class="py-2.5 px-3">Vẫn đi thừa ra tận cả 2 biên đĩa và tốn quãng đường quay đầu không phục vụ yêu cầu nào.</td>
+            </tr>
+            <tr data-algo-row="look" class="cursor-pointer transition hover:bg-[#f8fafc]">
+              <td class="py-2.5 px-3 font-mono-num font-extrabold text-[#0f172a] whitespace-nowrap">LOOK</td>
+              <td class="py-2.5 px-3">Tối ưu hơn SCAN vì <strong>loại bỏ quãng đường thừa ra biên</strong> — quay đầu ngay tại yêu cầu cuối ở mỗi phía.</td>
+              <td class="py-2.5 px-3">Thời gian chờ vẫn chưa đồng đều hoàn toàn như C-LOOK đối với các yêu cầu vừa bị đầu đọc đi qua.</td>
+            </tr>
+            <tr data-algo-row="clook" class="cursor-pointer transition hover:bg-[#f8fafc]">
+              <td class="py-2.5 px-3 font-mono-num font-extrabold text-[#0f172a] whitespace-nowrap">C-LOOK</td>
+              <td class="py-2.5 px-3">Tối ưu hơn C-SCAN: vừa <strong>không đi thừa ra biên</strong>, vừa đảm bảo <strong>thời gian chờ đồng đều</strong>.</td>
+              <td class="py-2.5 px-3">Cài đặt phức tạp hơn FCFS/SCAN; vẫn có bước nhảy quay về yêu cầu xa nhất ở chiều ngược lại.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script src="shared/os-nav.js"></script>
+  <script>
+    (() => {
+      const toast = (msg) => { if (typeof window.showToast === 'function') window.showToast(msg); };
+      const SVG_NS = 'http://www.w3.org/2000/svg';
+      const svgEl = (tag, attrs = {}) => {
+        const el = document.createElementNS(SVG_NS, tag);
+        for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, String(v));
+        return el;
+      };
+
+      let algo = 'fcfs';
+      let head = 53;
+      let maxCyl = 199;
+      let dir = 'up';
+      let queue = [98, 183, 37, 122, 14, 124, 65, 67];
+      let seq = [];
+      let curIdx = 0;
+      let timer = null;
+
+      function computeSequence() {
+        const clean = queue.filter(x => x >= 0 && x <= maxCyl);
+        const path = [{ pos: head, tag: 'Start' }];
+
+        if (algo === 'fcfs') {
+          clean.forEach(q => path.push({ pos: q, tag: 'Req' }));
+        } else if (algo === 'sstf') {
+          const rem = [...clean];
+          let cur = head;
+          while (rem.length > 0) {
+            let bestI = 0;
+            for (let i = 1; i < rem.length; i++) {
+              if (Math.abs(rem[i] - cur) < Math.abs(rem[bestI] - cur)) bestI = i;
+            }
+            cur = rem.splice(bestI, 1)[0];
+            path.push({ pos: cur, tag: 'Gần nhất' });
+          }
+        } else {
+          const left = clean.filter(x => x < head).sort((a, b) => a - b);
+          const right = clean.filter(x => x >= head).sort((a, b) => a - b);
+          const isScan = algo === 'scan' || algo === 'cscan';
+          const isCirc = algo === 'cscan' || algo === 'clook';
+
+          if (dir === 'up') {
+            right.forEach(x => path.push({ pos: x, tag: 'Req' }));
+            if (isScan && (left.length > 0 || algo === 'scan')) {
+              if (path[path.length - 1].pos !== maxCyl) path.push({ pos: maxCyl, tag: 'Biên' });
+            }
+            if (isCirc) {
+              if (left.length > 0) {
+                if (isScan) path.push({ pos: 0, tag: 'Quay về', jump: true });
+                left.forEach((x, idx) => path.push({ pos: x, tag: 'Req', jump: !isScan && idx === 0 }));
+              }
+            } else {
+              [...left].reverse().forEach(x => path.push({ pos: x, tag: 'Req' }));
+            }
+          } else {
+            [...left].reverse().forEach(x => path.push({ pos: x, tag: 'Req' }));
+            if (isScan && (right.length > 0 || algo === 'scan')) {
+              if (path[path.length - 1].pos !== 0) path.push({ pos: 0, tag: 'Biên' });
+            }
+            if (isCirc) {
+              if (right.length > 0) {
+                if (isScan) path.push({ pos: maxCyl, tag: 'Quay về', jump: true });
+                [...right].reverse().forEach((x, idx) => path.push({ pos: x, tag: 'Req', jump: !isScan && idx === 0 }));
+              }
+            } else {
+              right.forEach(x => path.push({ pos: x, tag: 'Req' }));
+            }
+          }
+        }
+        return path;
+      }
+
+      function renderChart() {
+        const svg = document.getElementById('disk-svg');
+        svg.innerHTML = '';
+
+        const W = 700, H = 320;
+        const padL = 36, padR = 30, topY = 44, botY = 300;
+        const xOf = (val) => padL + (val / maxCyl) * (W - padL - padR);
+        const stepsCount = Math.max(1, seq.length - 1);
+        const yStep = (botY - topY) / stepsCount;
+
+        // Top axis line
+        svg.appendChild(svgEl('line', { x1: padL, y1: topY, x2: W - padR, y2: topY, stroke: '#94a3b8', 'stroke-width': 1.8 }));
+
+        // Tick labels at ALL key cylinders (2-tier stagger so close values like 65/67 & 122/124 never disappear or overlap)
+        const labelSet = new Set([0, maxCyl, head, ...queue.filter(x => x >= 0 && x <= maxCyl)]);
+        const sortedTicks = Array.from(labelSet).sort((a, b) => a - b);
+        let lastXRow0 = -999;
+        let lastXRow1 = -999;
+        sortedTicks.forEach(val => {
+          const x = xOf(val);
+          svg.appendChild(svgEl('line', { x1: x, y1: topY - 4, x2: x, y2: botY, stroke: '#e2e8f0', 'stroke-width': 1, 'stroke-dasharray': '3 3' }));
+
+          let lx = x;
+          let ly = topY - 10;
+          if (x - lastXRow0 >= 24) {
+            lastXRow0 = x;
+          } else {
+            lx = Math.max(x, lastXRow1 + 24);
+            ly = topY - 25;
+            lastXRow1 = lx;
+            svg.appendChild(svgEl('line', { x1: x, y1: topY - 4, x2: lx, y2: ly + 4, stroke: '#94a3b8', 'stroke-width': 1 }));
+          }
+
+          const t = svgEl('text', {
+            x: lx, y: ly, 'text-anchor': 'middle',
+            'font-family': 'JetBrains Mono, monospace', 'font-size': 10, 'font-weight': 700,
+            fill: val === head ? '#4f46e5' : '#475569'
+          });
+          t.textContent = String(val);
+          svg.appendChild(t);
+        });
+
+        // Segments up to curIdx
+        let total = 0;
+        const segBox = document.getElementById('d-segments');
+        segBox.innerHTML = '';
+
+        for (let i = 0; i < curIdx; i++) {
+          const a = seq[i], b = seq[i + 1];
+          const x1 = xOf(a.pos), y1 = topY + i * yStep;
+          const x2 = xOf(b.pos), y2 = topY + (i + 1) * yStep;
+          const dist = Math.abs(b.pos - a.pos);
+          total += dist;
+
+          const isLast = i === curIdx - 1;
+          svg.appendChild(svgEl('line', {
+            x1, y1, x2, y2,
+            stroke: b.jump ? '#94a3b8' : (isLast ? '#4f46e5' : '#f59e0b'),
+            'stroke-width': isLast ? 3 : 2.2,
+            'stroke-dasharray': b.jump ? '5 4' : ''
+          }));
+
+          const midX = (x1 + x2) / 2, midY = (y1 + y2) / 2 - 4;
+          const dt = svgEl('text', {
+            x: midX, y: midY, 'text-anchor': 'middle',
+            'font-family': 'JetBrains Mono, monospace', 'font-size': 9.5, 'font-weight': 700,
+            fill: isLast ? '#4f46e5' : '#b45309'
+          });
+          dt.textContent = `+${dist}`;
+          svg.appendChild(dt);
+
+          const row = document.createElement('div');
+          row.className = `px-2.5 py-1.5 rounded-lg border flex items-center justify-between ${
+            isLast ? 'bg-[#eef2ff] border-[#c7d2fe] text-[#312e81]' : 'bg-[#f8fafc] border-[#e2e8f0] text-[#334155]'
+          }`;
+          row.innerHTML = `<span>#${i + 1}: |${a.pos} − ${b.pos}|</span><span class="font-extrabold">${dist}</span>`;
+          segBox.appendChild(row);
+        }
+
+        // Points up to curIdx
+        for (let i = 0; i <= curIdx; i++) {
+          const p = seq[i];
+          const cx = xOf(p.pos), cy = topY + i * yStep;
+          const isCur = i === curIdx;
+          svg.appendChild(svgEl('circle', {
+            cx, cy, r: isCur ? 6 : 4.5,
+            fill: i === 0 ? '#4f46e5' : (isCur ? '#10b981' : '#f59e0b'),
+            stroke: '#ffffff', 'stroke-width': 1.8
+          }));
+        }
+
+        document.getElementById('d-total').textContent = String(total);
+        document.getElementById('d-algo-badge').textContent = algo.toUpperCase();
+        if (curIdx === 0) {
+          document.getElementById('d-banner').textContent = `Đầu đọc bắt đầu tại Cylinder ${head}. Nhấn Chạy hoặc Từng bước.`;
+          segBox.innerHTML = '<div class="text-[#94a3b8] text-center py-4">— Chưa di chuyển —</div>';
+        } else {
+          const prev = seq[curIdx - 1], cur = seq[curIdx];
+          document.getElementById('d-banner').textContent = `Bước ${curIdx}/${seq.length - 1}: ${prev.pos} → ${cur.pos} (dịch ${Math.abs(cur.pos - prev.pos)} cylinders, tổng ${total}).`;
+        }
+      }
+
+      function updatePerf() {
+        const seek = Number(document.getElementById('perf-seek').value) || 0;
+        const rpm = Math.max(100, Number(document.getElementById('perf-rpm').value) || 7200);
+        const sizeKb = Number(document.getElementById('perf-size').value) || 0;
+        const rateMb = Math.max(1, Number(document.getElementById('perf-rate').value) || 100);
+        const avgRotMs = 0.5 * (60 / rpm) * 1000;
+        const transferMs = ((sizeKb / 1024) / rateMb) * 1000;
+        const totalMs = seek + avgRotMs + transferMs;
+        document.getElementById('perf-out').innerHTML = `
+          <div>Avg Latency = 0.5 × (60/${rpm}) = <strong>${avgRotMs.toFixed(2)} ms</strong></div>
+          <div>Transfer Time = <strong>${transferMs.toFixed(3)} ms</strong></div>
+          <div>Avg I/O Time = <strong>${totalMs.toFixed(2)} ms</strong></div>
+        `;
+      }
+
+      function stopTimer() {
+        if (timer) { clearInterval(timer); timer = null; }
+        document.getElementById('d-play-label').textContent = 'Chạy';
+        document.getElementById('d-play-icon').innerHTML = '<polygon points="6 4 20 12 6 20 6 4"/>';
+      }
+
+      function rebuild() {
+        stopTimer();
+        seq = computeSequence();
+        curIdx = 0;
+        document.querySelectorAll('#disk-compare-tbody tr[data-algo-row]').forEach(tr => {
+          const active = tr.dataset.algoRow === algo;
+          tr.className = active
+            ? 'cursor-pointer transition bg-[#eef2ff]/80 font-medium'
+            : 'cursor-pointer transition hover:bg-[#f8fafc]';
+        });
+        renderChart();
+      }
+
+      document.querySelectorAll('#disk-compare-tbody tr[data-algo-row]').forEach(tr => {
+        tr.addEventListener('click', () => {
+          const btn = document.querySelector(`.d-algo[data-algo="${tr.dataset.algoRow}"]`);
+          if (btn) btn.click();
+        });
+      });
+
+      document.querySelectorAll('.d-algo').forEach(btn => {
+        btn.addEventListener('click', () => {
+          algo = btn.dataset.algo;
+          document.querySelectorAll('.d-algo').forEach(b => {
+            b.className = b.dataset.algo === algo
+              ? 'd-algo px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-[#4f46e5] shadow-xs'
+              : 'd-algo px-3 py-1.5 rounded-lg text-xs font-bold text-[#475569]';
+          });
+          rebuild();
+        });
+      });
+
+      document.getElementById('d-apply').addEventListener('click', () => {
+        maxCyl = Math.max(50, Math.floor(Number(document.getElementById('d-max').value) || 199));
+        head = Math.min(maxCyl, Math.max(0, Math.floor(Number(document.getElementById('d-head').value) || 53)));
+        dir = document.getElementById('d-dir').value;
+        const arr = document.getElementById('d-queue').value.split(/[\s,]+/).map(Number).filter(n => !isNaN(n) && n >= 0 && n <= maxCyl);
+        if (arr.length === 0) { toast('Hàng đợi không hợp lệ.'); return; }
+        queue = arr;
+        rebuild();
+        toast('Đã cập nhật chuỗi cylinder.');
+      });
+      ['d-head', 'd-max', 'd-dir'].forEach(id => document.getElementById(id).addEventListener('change', () => document.getElementById('d-apply').click()));
+
+      document.getElementById('d-play').addEventListener('click', () => {
+        if (timer) { stopTimer(); return; }
+        if (curIdx >= seq.length - 1) curIdx = 0;
+        timer = setInterval(() => {
+          if (curIdx < seq.length - 1) { curIdx++; renderChart(); }
+          else stopTimer();
+        }, 550);
+        document.getElementById('d-play-label').textContent = 'Tạm dừng';
+        document.getElementById('d-play-icon').innerHTML = '<rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>';
+      });
+      document.getElementById('d-step').addEventListener('click', () => { stopTimer(); if (curIdx < seq.length - 1) { curIdx++; renderChart(); } });
+      document.getElementById('d-prev').addEventListener('click', () => { stopTimer(); if (curIdx > 0) { curIdx--; renderChart(); } });
+      document.getElementById('d-end').addEventListener('click', () => { stopTimer(); curIdx = Math.max(0, seq.length - 1); renderChart(); });
+      document.getElementById('d-reset').addEventListener('click', () => { stopTimer(); curIdx = 0; renderChart(); });
+
+      ['perf-seek', 'perf-rpm', 'perf-size', 'perf-rate'].forEach(id => document.getElementById(id).addEventListener('input', updatePerf));
+      updatePerf();
+      rebuild();
+    })();
+  </script>
+</body>
+</html>

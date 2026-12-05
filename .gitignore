@@ -1,0 +1,8 @@
+# Tài liệu ôn thi cá nhân (không public lên GitHub Pages)
+*.pdf
+TRONGTAM.txt
+
+# OS / Editor junk
+.DS_Store
+Thumbs.db
+desktop.ini
