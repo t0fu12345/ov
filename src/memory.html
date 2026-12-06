@@ -35,29 +35,51 @@
     <!-- TAB 1: CONTIGUOUS ALLOCATION                              -->
     <!-- ========================================================= -->
     <section id="panel-contig" class="space-y-4">
-      <div class="dsa-card p-4 flex flex-wrap items-center justify-between gap-3">
-        <div class="flex flex-wrap items-center gap-2">
-          <div class="inline-flex p-1 bg-[#f1f5f9] rounded-xl border border-[#e2e8f0]">
-            <button data-fit="first" class="fit-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-[#4f46e5] shadow-xs">First-fit</button>
-            <button data-fit="best" class="fit-btn px-3 py-1.5 rounded-lg text-xs font-bold text-[#475569]">Best-fit</button>
-            <button data-fit="worst" class="fit-btn px-3 py-1.5 rounded-lg text-xs font-bold text-[#475569]">Worst-fit</button>
+      <div class="dsa-card p-4 space-y-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2.5">
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="inline-flex p-1 bg-[#f1f5f9] rounded-xl border border-[#e2e8f0]">
+              <button data-fit="first" class="fit-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-[#4f46e5] shadow-xs">First-fit</button>
+              <button data-fit="best" class="fit-btn px-3 py-1.5 rounded-lg text-xs font-bold text-[#475569]">Best-fit</button>
+              <button data-fit="worst" class="fit-btn px-3 py-1.5 rounded-lg text-xs font-bold text-[#475569]">Worst-fit</button>
+            </div>
+            <button id="alloc-btn" type="button" class="dsa-btn dsa-btn-primary !min-h-[36px] text-xs">
+              <svg id="contig-play-icon" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+              <span id="contig-play-label">Cấp phát</span>
+            </button>
+            <button id="contig-prev-btn" type="button" class="dsa-btn !min-h-[36px] text-xs">Lùi</button>
+            <button id="contig-step-btn" type="button" class="dsa-btn !min-h-[36px] text-xs">Từng bước</button>
+            <button id="contig-end-btn" type="button" class="dsa-btn !min-h-[36px] text-xs">Xem hết</button>
+            <button id="contig-reset-btn" type="button" class="dsa-btn !min-h-[36px] text-xs">Đặt lại</button>
           </div>
-          <label for="proc-size-inp" class="text-xs font-semibold text-[#475569] ml-1">Tiến trình (KB):</label>
-          <input id="proc-size-inp" type="number" min="10" max="600" value="212" class="font-mono-num w-20 h-9 px-2 rounded-lg border border-[#cbd5e1] text-sm font-bold text-center" />
-          <button id="alloc-btn" type="button" class="dsa-btn dsa-btn-primary !min-h-[36px] text-xs">Cấp phát</button>
-          <button id="alloc-sample-btn" type="button" class="dsa-btn !min-h-[36px] text-xs">Chạy chuỗi mẫu (212, 417, 112, 426)</button>
+          <button id="alloc-sample-btn" type="button" class="dsa-btn !min-h-[36px] text-xs">Nạp mẫu PDF</button>
         </div>
-        <button id="contig-reset-btn" type="button" class="dsa-btn !min-h-[36px] text-xs">Đặt lại lỗ trống gốc</button>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5 pt-2 border-t border-[#e2e8f0] text-xs">
+          <label class="flex items-center gap-2 font-semibold text-[#475569]">
+            <span class="shrink-0">Các vùng nhớ (K):</span>
+            <input id="holes-inp" type="text" value="600, 100, 200, 300" placeholder="VD: 600, 100, 200, 300" class="font-mono-num flex-1 h-9 px-2.5 rounded-lg border border-[#cbd5e1] bg-white font-bold text-[#0f172a]" />
+          </label>
+          <label class="flex items-center gap-2 font-semibold text-[#475569]">
+            <span class="shrink-0">Các tiến trình (K):</span>
+            <input id="procs-inp" type="text" value="250, 300, 60, 112, 426" placeholder="VD: 250, 300, 60, 112, 426" class="font-mono-num flex-1 h-9 px-2.5 rounded-lg border border-[#cbd5e1] bg-white font-bold text-[#0f172a]" />
+          </label>
+        </div>
       </div>
 
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
         <div class="lg:col-span-8 dsa-card p-4 space-y-3">
-          <div class="dsa-step-banner">
-            <span id="contig-dot" class="w-2.5 h-2.5 rounded-full bg-[#4f46e5] shrink-0"></span>
-            <span id="contig-banner">Lỗ trống ban đầu: [100 KB] · [500 KB] · [200 KB] · [300 KB] · [600 KB].</span>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="dsa-step-banner flex-1 min-w-[220px]">
+              <span id="contig-dot" class="w-2.5 h-2.5 rounded-full bg-[#4f46e5] shrink-0"></span>
+              <span id="contig-banner">Sẵn sàng cấp phát. Nhấn Cấp phát hoặc Từng bước.</span>
+            </div>
+            <span id="contig-step-badge" class="font-mono-num text-xs font-bold px-2.5 py-1.5 rounded-lg bg-[#0f172a] text-white">0 / 0</span>
           </div>
 
-          <div id="ram-strip" class="space-y-2.5 pt-1"></div>
+          <div id="contig-proc-queue" class="flex flex-wrap items-center gap-1.5 text-xs font-mono-num"></div>
+
+          <div id="ram-strip" class="pt-1"></div>
         </div>
 
         <aside class="lg:col-span-4 dsa-card p-4 space-y-3">
@@ -84,86 +106,111 @@
     </section>
 
     <!-- ========================================================= -->
-    <!-- TAB 2: ADDRESS TRANSLATION & EAT (TLB)                    -->
+    <!-- TAB 2: SEGMENTATION, INTERNAL FRAGMENTATION & EAT (TLB)   -->
     <!-- ========================================================= -->
     <section id="panel-addr" class="hidden space-y-4">
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <!-- Segmentation -->
-        <div class="dsa-card p-4 space-y-3">
-          <div class="flex items-center justify-between">
-            <h2 class="text-sm font-extrabold text-[#0f172a]">Phân đoạn (Segmentation): &lt;s, d&gt; → Physical</h2>
-            <span class="font-mono-num text-[11px] font-bold px-2 py-0.5 rounded bg-[#eef2ff] text-[#4f46e5]">d &lt; limit</span>
+      <!-- 1. SEGMENTATION (FULL WIDTH) -->
+      <div class="dsa-card p-4 sm:p-5 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <span class="px-2 py-0.5 rounded bg-[#eef2ff] text-[#4f46e5] font-mono-num text-[10px] font-bold">PHẦN 1 • PHÂN ĐOẠN (PDF TR. 39–40)</span>
+            <h2 class="text-sm sm:text-base font-extrabold text-[#0f172a] mt-0.5">Phân đoạn (Segmentation): &lt;α, β&gt; → Base + β</h2>
           </div>
-          <div class="flex flex-wrap items-center gap-2 text-xs">
-            <label for="seg-s" class="font-semibold text-[#475569]">Segment s =</label>
-            <select id="seg-s" class="font-mono-num h-9 px-2.5 font-bold rounded-lg border border-[#cbd5e1] bg-[#f8fafc]">
-              <option value="0">0 (Base=219, Limit=600)</option>
-              <option value="1">1 (Base=2300, Limit=14)</option>
-              <option value="2">2 (Base=90, Limit=100)</option>
-              <option value="3">3 (Base=1327, Limit=580)</option>
-            </select>
-            <label for="seg-d" class="font-semibold text-[#475569]">Offset d =</label>
-            <input id="seg-d" type="number" min="0" max="2000" value="430" class="font-mono-num w-20 h-9 px-2 rounded-lg border border-[#cbd5e1] text-center font-bold" />
+          <div class="flex items-center gap-1.5">
+            <button id="seg-sample-btn" type="button" class="dsa-btn !min-h-[32px] !py-1 !px-2.5 text-xs">Mẫu PDF</button>
+            <button id="seg-add-btn" type="button" class="dsa-btn !min-h-[32px] !py-1 !px-2.5 text-xs text-[#4f46e5] border-[#c7d2fe] bg-[#eef2ff]">+ Thêm đoạn</button>
           </div>
-          <div id="seg-result" class="p-3 rounded-xl border font-mono-num text-xs sm:text-sm"></div>
         </div>
 
-        <!-- Paging -->
-        <div class="dsa-card p-4 space-y-3">
-          <div class="flex items-center justify-between">
-            <h2 class="text-sm font-extrabold text-[#0f172a]">Phân trang (Paging): &lt;p, d&gt; → f × PageSize + d</h2>
-            <span class="font-mono-num text-[11px] font-bold px-2 py-0.5 rounded bg-emerald-50 text-emerald-700">Không phân mảnh ngoài</span>
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+          <div class="lg:col-span-6 rounded-xl border-2 border-[#334155] overflow-hidden bg-white">
+            <table class="w-full text-xs border-collapse font-mono-num">
+              <thead>
+                <tr class="bg-[#e2e8f0]/80 border-b-2 border-[#334155] text-[#0f172a]">
+                  <th class="py-2 px-2.5 text-center font-extrabold border-r border-[#94a3b8]">Segment</th>
+                  <th class="py-2 px-2.5 text-center font-extrabold border-r border-[#94a3b8]">Base</th>
+                  <th class="py-2 px-2.5 text-center font-extrabold border-r border-[#94a3b8]">Length</th>
+                  <th class="py-2 px-2 text-center font-extrabold w-10">Xóa</th>
+                </tr>
+              </thead>
+              <tbody id="seg-tbody" class="divide-y divide-[#94a3b8]"></tbody>
+            </table>
           </div>
-          <div class="flex flex-wrap items-center gap-2 text-xs">
-            <label for="pg-size" class="font-semibold text-[#475569]">Page Size:</label>
-            <select id="pg-size" class="font-mono-num h-9 px-2 font-bold rounded-lg border border-[#cbd5e1] bg-[#f8fafc]">
-              <option value="1024">1024 B (1 KB)</option>
-              <option value="4096" selected>4096 B (4 KB)</option>
-            </select>
-            <label for="pg-num" class="font-semibold text-[#475569]">Page p:</label>
-            <select id="pg-num" class="font-mono-num h-9 px-2 font-bold rounded-lg border border-[#cbd5e1] bg-[#f8fafc]">
-              <option value="0">0 → f=5</option>
-              <option value="1">1 → f=2</option>
-              <option value="2">2 → f=7</option>
-              <option value="3">3 → f=1</option>
-            </select>
-            <label for="pg-d" class="font-semibold text-[#475569]">Offset d:</label>
-            <input id="pg-d" type="number" min="0" max="4095" value="256" class="font-mono-num w-20 h-9 px-2 rounded-lg border border-[#cbd5e1] text-center font-bold" />
+
+          <div class="lg:col-span-6 space-y-2.5">
+            <label class="block text-xs font-semibold text-[#475569]">
+              Các địa chỉ logic <span class="font-mono-num text-[#0f172a]">&lt;α, β&gt;</span> (ngăn cách bằng dấu <code class="font-mono-num">;</code>):
+              <input id="seg-queries" type="text" value="2,78; 4,100; 3,420" placeholder="VD: 2,78; 4,100; 3,420" class="font-mono-num mt-1 w-full h-9 px-2.5 rounded-lg border border-[#cbd5e1] bg-[#f8fafc] font-bold text-[#0f172a]" />
+            </label>
+            <div id="seg-result" class="space-y-2 font-mono-num text-xs"></div>
           </div>
-          <div id="pg-result" class="p-3 rounded-xl border font-mono-num text-xs sm:text-sm"></div>
         </div>
       </div>
 
-      <!-- TLB EAT Calculator -->
-      <div class="dsa-card p-4 space-y-3">
+      <!-- 2. INTERNAL FRAGMENTATION IN PAGING (FULL WIDTH, PDF TR. 37–38) -->
+      <div class="dsa-card p-4 sm:p-5 space-y-3.5">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 class="text-sm sm:text-base font-extrabold text-[#0f172a]">Thời gian truy cập hiệu dụng với TLB (EAT)</h2>
-            <p class="font-mono-num text-xs text-[#64748b]">EAT = P × t_hit + (1 − P) × t_miss &nbsp;·&nbsp; t_hit = TLB + RAM &nbsp;·&nbsp; t_miss = TLB + 2×RAM</p>
+            <span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 font-mono-num text-[10px] font-bold">PHẦN 2 • PHÂN MẢNH NỘI KHI PHÂN TRANG (PDF TR. 37–38)</span>
+            <h2 class="text-sm sm:text-base font-extrabold text-[#0f172a] mt-0.5">Tính toán Phân mảnh nội khi sử dụng Phân trang</h2>
           </div>
-          <div id="eat-output" class="font-mono-num text-lg font-extrabold px-3.5 py-2 rounded-xl bg-[#eef2ff] text-[#4f46e5]">EAT = 122.0 ns</div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button id="ifrag-pdf1-btn" type="button" class="dsa-btn !min-h-[32px] !py-1 !px-2.5 text-xs">Mẫu PDF</button>
+          </div>
+        </div>
+
+        <!-- Live Dynamic Problem Statement -->
+        <div class="dsa-step-banner">
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0"></span>
+          <span id="ifrag-prompt" class="text-xs sm:text-sm font-medium text-[#0f172a]"></span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+          <label class="p-3 rounded-xl bg-[#f8fafc] border border-[#e2e8f0] block font-bold text-[#475569]">
+            Kích thước trang x (bytes)
+            <input id="ifrag-page-size" type="number" min="1" max="1048576" value="4096" class="font-mono-num mt-1.5 w-full h-9 px-2.5 rounded-lg border border-[#cbd5e1] bg-white text-sm font-extrabold text-[#0f172a]" />
+          </label>
+          <label class="p-3 rounded-xl bg-[#f8fafc] border border-[#e2e8f0] block font-bold text-[#475569]">
+            Kích thước tiến trình X (bytes)
+            <input id="ifrag-proc-size" type="number" min="1" max="100000000" value="240445" class="font-mono-num mt-1.5 w-full h-9 px-2.5 rounded-lg border border-[#cbd5e1] bg-white text-sm font-extrabold text-[#0f172a]" />
+          </label>
+          <label class="p-3 rounded-xl bg-[#f8fafc] border border-[#e2e8f0] block font-bold text-[#475569]">
+            Số lượng tiến trình p
+            <input id="ifrag-proc-count" type="number" min="1" max="10000" value="1" class="font-mono-num mt-1.5 w-full h-9 px-2.5 rounded-lg border border-[#cbd5e1] bg-white text-sm font-extrabold text-[#4f46e5]" />
+          </label>
+        </div>
+
+        <div id="ifrag-result" class="space-y-3"></div>
+      </div>
+
+      <!-- 3. TLB EAT CALCULATOR (FULL WIDTH, PDF TR. 41) -->
+      <div class="dsa-card p-4 sm:p-5 space-y-3.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <span class="px-2 py-0.5 rounded bg-sky-50 text-sky-700 font-mono-num text-[10px] font-bold">PHẦN 3 • PHÂN TRANG &amp; TLB (PDF TR. 41)</span>
+            <h2 class="text-sm sm:text-base font-extrabold text-[#0f172a] mt-0.5">Thời gian truy xuất bộ nhớ (Không có TLB vs Có TLB)</h2>
+          </div>
+          <button id="tlb-pdf-btn" type="button" class="dsa-btn !min-h-[32px] !py-1 !px-2.5 text-xs">Mẫu PDF (150ns, 85%, 0ns)</button>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
           <div class="p-3 rounded-xl bg-[#f8fafc] border border-[#e2e8f0] space-y-1">
-            <div class="flex justify-between font-bold"><span>Tỷ lệ TLB Hit (P)</span><span id="tlb-p-val" class="font-mono-num text-[#4f46e5]">80%</span></div>
-            <input id="tlb-p" type="range" min="0" max="100" value="80" class="w-full accent-[#4f46e5]" />
+            <label for="ram-time" class="font-bold block text-[#475569]">Thời gian truy xuất RAM t (ns)</label>
+            <input id="ram-time" type="number" min="1" max="1000" value="150" class="font-mono-num w-full h-9 px-2.5 rounded-lg border border-[#cbd5e1] bg-white text-sm font-extrabold text-[#0f172a]" />
+          </div>
+          <div class="p-3 rounded-xl bg-[#f8fafc] border border-[#e2e8f0] space-y-1.5">
+            <div class="flex justify-between font-bold text-[#475569]"><span>Tỷ lệ TLB Hit x (%)</span><span id="tlb-p-val" class="font-mono-num text-[#4f46e5]">85%</span></div>
+            <input id="tlb-p" type="range" min="0" max="100" value="85" class="w-full accent-[#4f46e5]" />
           </div>
           <div class="p-3 rounded-xl bg-[#f8fafc] border border-[#e2e8f0] space-y-1">
-            <label for="tlb-time" class="font-bold block">Thời gian tra TLB (ns)</label>
-            <input id="tlb-time" type="number" min="1" max="100" value="20" class="font-mono-num w-full h-8 px-2 rounded border border-[#cbd5e1] font-bold" />
-          </div>
-          <div class="p-3 rounded-xl bg-[#f8fafc] border border-[#e2e8f0] space-y-1">
-            <label for="ram-time" class="font-bold block">Thời gian truy cập RAM (ns)</label>
-            <input id="ram-time" type="number" min="10" max="500" value="100" class="font-mono-num w-full h-8 px-2 rounded border border-[#cbd5e1] font-bold" />
+            <label for="tlb-time" class="font-bold block text-[#475569]">Thời gian tra TLB y (ns)</label>
+            <input id="tlb-time" type="number" min="0" max="200" value="0" class="font-mono-num w-full h-9 px-2.5 rounded-lg border border-[#cbd5e1] bg-white text-sm font-extrabold text-[#0f172a]" />
           </div>
         </div>
 
-        <div class="p-3 rounded-xl bg-[#f8fafc] border border-[#e2e8f0] text-xs text-[#334155] space-y-1">
-          <div><strong>Cách giải nhanh (PDF Tr. 37–41):</strong></div>
-          <div>• <strong>Phân đoạn:</strong> Kiểm tra <code class="font-mono-num">d &lt; limit</code> (hoặc <code>≤</code> theo đề) → hợp lệ thì <code class="font-mono-num">Physical = Base + d</code>, sai thì báo lỗi (Trap).</div>
-          <div>• <strong>Phân mảnh nội (Paging):</strong> Tính <code class="font-mono-num">pages = ⌈X / PageSize⌉</code> → lãng phí = <code class="font-mono-num">pages × PageSize − X</code> (với <code>p</code> tiến trình: nhân thêm <code>p</code>).</div>
-          <div>• <strong>TLB:</strong> Nếu tra TLB = <code>y</code>, RAM = <code>t</code>, hit-ratio = <code>x%</code> ⇒ <code class="font-mono-num">EAT = (2 − x%)·t + y</code>.</div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 font-mono-num text-xs sm:text-sm">
+          <div id="eat-no-tlb" class="p-3.5 rounded-xl border border-amber-200 bg-amber-50/70 text-amber-950 space-y-1"></div>
+          <div id="eat-with-tlb" class="p-3.5 rounded-xl border border-[#c7d2fe] bg-[#eef2ff]/70 text-[#1e1b4b] space-y-1"></div>
         </div>
       </div>
     </section>
@@ -355,13 +402,13 @@
         if (!memReady || !window.osStore || !Array.isArray(blocks) || blocks.length === 0) return;
         window.osStore.save('memory', {
           activeTab,
-          fitAlgo, blocks, procCounter,
+          fitAlgo, holeSizes, procList, blocks, procCounter, failedProcs,
           addr: {
-            segS: document.getElementById('seg-s').value,
-            segD: document.getElementById('seg-d').value,
-            pgSize: document.getElementById('pg-size').value,
-            pgNum: document.getElementById('pg-num').value,
-            pgD: document.getElementById('pg-d').value,
+            segTable,
+            segQueries: document.getElementById('seg-queries').value,
+            ifragPageSize: document.getElementById('ifrag-page-size').value,
+            ifragProcSize: document.getElementById('ifrag-proc-size').value,
+            ifragProcCount: document.getElementById('ifrag-proc-count').value,
             tlbP: document.getElementById('tlb-p').value,
             tlbTime: document.getElementById('tlb-time').value,
             ramTime: document.getElementById('ram-time').value
@@ -374,99 +421,257 @@
       // 1. CONTIGUOUS ALLOCATION (First / Best / Worst-fit)
       // =====================================================
       let fitAlgo = 'first';
+      let holeSizes = [600, 100, 200, 300];
+      let procList = [250, 300, 60, 112, 426];
       let blocks = [];
       let procCounter = 1;
+      let failedProcs = [];
+      let contigFrames = [];
+      let contigStep = 0;
+      let contigTimer = null;
 
-      function resetContig() {
-        blocks = [
-          { id: 'H1', total: 100, allocs: [] },
-          { id: 'H2', total: 500, allocs: [] },
-          { id: 'H3', total: 200, allocs: [] },
-          { id: 'H4', total: 300, allocs: [] },
-          { id: 'H5', total: 600, allocs: [] }
-        ];
-        procCounter = 1;
-        renderContig('Lỗ trống ban đầu: [100 KB] · [500 KB] · [200 KB] · [300 KB] · [600 KB].', '#4f46e5');
+      function parseNumList(str) {
+        return String(str || '').split(/[\s,]+/).map(x => Math.floor(Number(x))).filter(x => !isNaN(x) && x > 0);
       }
 
       function freeOf(b) {
         return b.total - b.allocs.reduce((s, a) => s + a.size, 0);
       }
 
-      function allocateProcess(size) {
-        const s = Math.max(1, Math.floor(Number(size) || 0));
-        let chosenIdx = -1;
-
-        if (fitAlgo === 'first') {
-          chosenIdx = blocks.findIndex(b => freeOf(b) >= s);
-        } else if (fitAlgo === 'best') {
-          let bestFree = Infinity;
-          blocks.forEach((b, idx) => {
-            const f = freeOf(b);
-            if (f >= s && f < bestFree) { bestFree = f; chosenIdx = idx; }
-          });
-        } else {
-          let worstFree = -1;
-          blocks.forEach((b, idx) => {
-            const f = freeOf(b);
-            if (f >= s && f > worstFree) { worstFree = f; chosenIdx = idx; }
-          });
-        }
-
-        const pid = `P${procCounter++}`;
-        if (chosenIdx === -1) {
-          renderContig(`${pid} (${s} KB): KHÔNG ĐỦ lỗ trống liên tục phù hợp (Phân mảnh ngoài)!`, '#f43f5e');
-          toast(`Không thể cấp phát ${pid} (${s} KB).`);
-          return;
-        }
-        const before = freeOf(blocks[chosenIdx]);
-        blocks[chosenIdx].allocs.push({ pid, size: s });
-        renderContig(`${fitAlgo.toUpperCase()}: cấp ${pid} (${s} KB) vào ${blocks[chosenIdx].id} (trống ${before} → còn ${freeOf(blocks[chosenIdx])} KB).`, '#10b981');
+      function stopContigTimer() {
+        if (contigTimer) { clearInterval(contigTimer); contigTimer = null; }
+        document.getElementById('contig-play-label').textContent = 'Cấp phát';
+        document.getElementById('contig-play-icon').innerHTML = '<polygon points="6 4 20 12 6 20 6 4"/>';
       }
 
-      function renderContig(msg, dotColor) {
-        document.getElementById('contig-banner').textContent = msg;
-        document.getElementById('contig-dot').style.backgroundColor = dotColor;
+      function buildContigFrames() {
+        const cloneBlocks = (arr) => arr.map(b => ({ ...b, allocs: b.allocs.map(a => ({ ...a })) }));
+        const curBlocks = holeSizes.map((sz, idx) => ({ id: `H${idx + 1}`, total: sz, allocs: [] }));
+        const curFailed = [];
+        const statuses = procList.map(() => 'wait'); // 'wait' | 'ok' | 'fail'
+        const out = [];
+
+        out.push({
+          blocks: cloneBlocks(curBlocks),
+          failedProcs: [],
+          statuses: [...statuses],
+          activeProcIdx: -1,
+          lastPid: null,
+          banner: `Bộ nhớ ban đầu: ${holeSizes.map(s => `[${s}K]`).join(' · ')}. Nhấn Cấp phát hoặc Từng bước.`,
+          dot: '#4f46e5'
+        });
+
+        procList.forEach((s, pIdx) => {
+          let chosenIdx = -1;
+          if (fitAlgo === 'first') {
+            chosenIdx = curBlocks.findIndex(b => freeOf(b) >= s);
+          } else if (fitAlgo === 'best') {
+            let bestFree = Infinity;
+            curBlocks.forEach((b, idx) => {
+              const f = freeOf(b);
+              if (f >= s && f < bestFree) { bestFree = f; chosenIdx = idx; }
+            });
+          } else {
+            let worstFree = -1;
+            curBlocks.forEach((b, idx) => {
+              const f = freeOf(b);
+              if (f >= s && f > worstFree) { worstFree = f; chosenIdx = idx; }
+            });
+          }
+
+          const pid = `P${pIdx + 1}`;
+          let banner = '';
+          let dot = '#10b981';
+          if (chosenIdx === -1) {
+            curFailed.push({ pid, size: s });
+            statuses[pIdx] = 'fail';
+            banner = `Bước ${pIdx + 1}/${procList.length} — ${pid} (${s}K): Không còn vùng trống nào ≥ ${s}K!`;
+            dot = '#f43f5e';
+          } else {
+            const before = freeOf(curBlocks[chosenIdx]);
+            curBlocks[chosenIdx].allocs.push({ pid, size: s });
+            const after = freeOf(curBlocks[chosenIdx]);
+            statuses[pIdx] = 'ok';
+            const reason = fitAlgo === 'first' ? 'vùng đầu tiên đủ' : fitAlgo === 'best' ? 'vùng nhỏ nhất vừa đủ' : 'vùng lớn nhất';
+            banner = `Bước ${pIdx + 1}/${procList.length} — ${fitAlgo.toUpperCase()}: Đưa ${pid} (${s}K) vào ${reason} ${curBlocks[chosenIdx].total}K (trống ${before}K → còn ${after}K).`;
+          }
+
+          out.push({
+            blocks: cloneBlocks(curBlocks),
+            failedProcs: curFailed.map(x => ({ ...x })),
+            statuses: [...statuses],
+            activeProcIdx: pIdx,
+            lastPid: chosenIdx === -1 ? null : pid,
+            banner,
+            dot
+          });
+        });
+
+        return out;
+      }
+
+      function renderContigFrame() {
+        const f = contigFrames[contigStep] || contigFrames[0];
+        if (!f) return;
+        blocks = f.blocks;
+        failedProcs = f.failedProcs;
+        procCounter = contigStep + 1;
+
+        document.getElementById('contig-banner').textContent = f.banner;
+        document.getElementById('contig-dot').style.backgroundColor = f.dot;
+        document.getElementById('contig-step-badge').textContent = `${contigStep} / ${Math.max(0, contigFrames.length - 1)}`;
+
+        // Process queue pills
+        const qEl = document.getElementById('contig-proc-queue');
+        qEl.innerHTML = procList.map((sz, idx) => {
+          const st = f.statuses[idx];
+          const isCur = idx === f.activeProcIdx;
+          const cls = isCur && st === 'ok'
+            ? 'bg-[#4f46e5] text-white border-[#4338ca] ring-2 ring-[#a5b4fc]'
+            : isCur && st === 'fail'
+              ? 'bg-rose-600 text-white border-rose-700 ring-2 ring-rose-300'
+              : st === 'ok'
+                ? 'bg-emerald-50 text-emerald-800 border-emerald-300'
+                : st === 'fail'
+                  ? 'bg-rose-50 text-rose-700 border-rose-300 line-through'
+                  : 'bg-[#f8fafc] text-[#64748b] border-[#cbd5e1]';
+          return `<span class="px-2 py-1 rounded-lg border font-bold ${cls}">P${idx + 1} (${sz}K)</span>`;
+        }).join('');
 
         const strip = document.getElementById('ram-strip');
-        strip.innerHTML = '';
         let totalFree = 0, maxFree = 0;
+        const maxBlock = Math.max(...blocks.map(b => b.total), 100);
+        const holeHeight = (sz) => Math.max(42, Math.round((sz / maxBlock) * 140));
 
         blocks.forEach(b => {
           const rem = freeOf(b);
           totalFree += rem;
           if (rem > maxFree) maxFree = rem;
-
-          const row = document.createElement('div');
-          row.className = 'rounded-xl border border-[#cbd5e1] bg-[#f8fafc] p-2.5 space-y-1.5';
-          const hdr = document.createElement('div');
-          hdr.className = 'flex items-center justify-between text-xs font-mono-num';
-          hdr.innerHTML = `<span class="font-bold text-[#0f172a]">${b.id} (Tổng ${b.total} KB)</span><span class="font-bold ${rem > 0 ? 'text-emerald-700' : 'text-[#94a3b8]'}">Còn trống: ${rem} KB</span>`;
-          row.appendChild(hdr);
-
-          const bar = document.createElement('div');
-          bar.className = 'h-10 w-full rounded-lg bg-white border border-[#cbd5e1] flex overflow-hidden';
-          b.allocs.forEach(a => {
-            const seg = document.createElement('div');
-            seg.className = 'h-full bg-[#4f46e5] text-white border-r border-white/40 flex items-center justify-center font-mono-num text-xs font-bold';
-            seg.style.width = `${(a.size / b.total) * 100}%`;
-            seg.textContent = `${a.pid} (${a.size})`;
-            bar.appendChild(seg);
-          });
-          if (rem > 0) {
-            const freeSeg = document.createElement('div');
-            freeSeg.className = 'h-full bg-emerald-50 text-emerald-800 flex items-center justify-center font-mono-num text-xs font-semibold flex-1';
-            freeSeg.textContent = `Trống ${rem} KB`;
-            bar.appendChild(freeSeg);
-          }
-          row.appendChild(bar);
-          strip.appendChild(row);
         });
+
+        const fitTitle = fitAlgo === 'first' ? 'First fit' : fitAlgo === 'best' ? 'Best fit' : 'Worst fit';
+
+        const buildTower = (allocated) => {
+          return blocks.map((b, idx) => {
+            const h = holeHeight(b.total);
+            const divider = idx < blocks.length - 1
+              ? '<div class="h-5 bg-[#475569] border-t border-b border-[#0f172a]" title="Vùng nhớ đã sử dụng / ngăn cách"></div>'
+              : '';
+
+            if (!allocated) {
+              return `
+                <div style="min-height:${h}px" class="bg-white flex items-center justify-center font-mono-num text-sm font-bold text-[#0f172a]">
+                  ${b.total}K
+                </div>
+                ${divider}
+              `;
+            }
+
+            const rem = freeOf(b);
+            const segs = b.allocs.map(a => {
+              const ah = Math.max(28, Math.round((a.size / b.total) * h));
+              const isJustAdded = a.pid === f.lastPid;
+              return `
+                <div style="min-height:${ah}px" class="${isJustAdded ? 'bg-[#4f46e5] text-white' : 'bg-[#a5b4fc]/70 text-[#0f172a]'} border-b border-[#0f172a] last:border-b-0 flex items-center justify-center gap-1 font-mono-num text-xs font-extrabold px-2 transition-colors" title="${a.pid}: ${a.size}K">
+                  <span>${a.pid}</span>
+                  <span class="text-[10px] font-semibold ${isJustAdded ? 'text-indigo-100' : 'text-[#312e81]'}">(${a.size}K)</span>
+                </div>
+              `;
+            }).join('');
+
+            const remH = rem > 0 ? Math.max(28, Math.round((rem / b.total) * h)) : 0;
+            const remHtml = rem > 0
+              ? `<div style="min-height:${remH}px" class="bg-white flex items-center justify-center font-mono-num text-xs sm:text-sm font-bold text-[#0f172a]">${rem}K</div>`
+              : '';
+
+            return `
+              <div style="min-height:${h}px" class="flex flex-col justify-stretch bg-white">
+                ${segs}${remHtml}
+              </div>
+              ${divider}
+            `;
+          }).join('');
+        };
+
+        const failedHtml = failedProcs.length > 0
+          ? `<div class="mt-3 text-center text-xs sm:text-sm font-bold text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2">
+               Không còn đủ bộ nhớ để cấp phát cho ${failedProcs.map(p => `${p.pid} (${p.size}K)`).join(', ')}
+             </div>`
+          : '';
+
+        strip.innerHTML = `
+          <div class="grid grid-cols-1 sm:grid-cols-2 border-2 border-[#334155] rounded-xl overflow-hidden bg-white">
+            <div class="p-4 sm:p-5 flex flex-col items-center border-b-2 sm:border-b-0 sm:border-r-2 border-[#334155]">
+              <div class="text-xs sm:text-sm font-extrabold text-[#0f172a] mb-4 text-center">Bộ nhớ khi chưa cấp phát</div>
+              <div class="w-36 sm:w-44 border-2 border-[#0f172a] bg-white shadow-xs">
+                ${buildTower(false)}
+              </div>
+            </div>
+
+            <div class="p-4 sm:p-5 flex flex-col items-center">
+              <div class="text-xs sm:text-sm font-extrabold text-[#0f172a] mb-4 text-center">Cấp phát theo thuật toán ${fitTitle}</div>
+              <div class="w-36 sm:w-44 border-2 border-[#0f172a] bg-white shadow-xs">
+                ${buildTower(true)}
+              </div>
+              ${failedHtml}
+            </div>
+          </div>
+        `;
 
         document.getElementById('contig-free-total').textContent = `${totalFree} KB`;
         document.getElementById('contig-max-hole').textContent = `${maxFree} KB`;
         saveMemory();
         if (memReady && activeTab === 'contig') updateMemoryHelp();
+      }
+
+      function syncContigInputs(autoPlay = false) {
+        const holes = parseNumList(document.getElementById('holes-inp').value);
+        const procs = parseNumList(document.getElementById('procs-inp').value);
+        if (holes.length < 1 || holes.length > 10) {
+          toast('Nhập từ 1 đến 10 vùng nhớ hợp lệ (số dương).');
+          return false;
+        }
+        if (procs.length < 1 || procs.length > 15) {
+          toast('Nhập từ 1 đến 15 tiến trình hợp lệ (số dương).');
+          return false;
+        }
+        holeSizes = holes;
+        procList = procs;
+        document.getElementById('holes-inp').value = holeSizes.join(', ');
+        document.getElementById('procs-inp').value = procList.join(', ');
+        stopContigTimer();
+        contigFrames = buildContigFrames();
+        contigStep = 0;
+        renderContigFrame();
+        if (autoPlay) startContigPlay();
+        return true;
+      }
+
+      function stepContigNext() {
+        if (contigStep < contigFrames.length - 1) {
+          contigStep++;
+          renderContigFrame();
+          if (contigStep === contigFrames.length - 1) stopContigTimer();
+        } else {
+          stopContigTimer();
+        }
+      }
+
+      function startContigPlay() {
+        if (contigTimer) { stopContigTimer(); return; }
+        // Re-parse in case user edited inputs right before clicking Cấp phát
+        const holes = parseNumList(document.getElementById('holes-inp').value);
+        const procs = parseNumList(document.getElementById('procs-inp').value);
+        if (holes.join(',') !== holeSizes.join(',') || procs.join(',') !== procList.join(',')) {
+          if (!syncContigInputs(false)) return;
+        }
+        if (contigStep >= contigFrames.length - 1) contigStep = 0;
+        stepContigNext();
+        if (contigStep < contigFrames.length - 1) {
+          contigTimer = setInterval(stepContigNext, 800);
+          document.getElementById('contig-play-label').textContent = 'Tạm dừng';
+          document.getElementById('contig-play-icon').innerHTML = '<rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>';
+        }
       }
 
       document.querySelectorAll('.fit-btn').forEach(btn => {
@@ -477,95 +682,298 @@
               ? 'fit-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-[#4f46e5] shadow-xs'
               : 'fit-btn px-3 py-1.5 rounded-lg text-xs font-bold text-[#475569]';
           });
-          resetContig();
+          syncContigInputs(false);
         });
       });
 
-      document.getElementById('alloc-btn').addEventListener('click', () => allocateProcess(document.getElementById('proc-size-inp').value));
-      document.getElementById('alloc-sample-btn').addEventListener('click', () => {
-        resetContig();
-        [212, 417, 112, 426].forEach(sz => allocateProcess(sz));
+      document.getElementById('alloc-btn').addEventListener('click', startContigPlay);
+      document.getElementById('contig-step-btn').addEventListener('click', () => {
+        stopContigTimer();
+        const holes = parseNumList(document.getElementById('holes-inp').value);
+        const procs = parseNumList(document.getElementById('procs-inp').value);
+        if (holes.join(',') !== holeSizes.join(',') || procs.join(',') !== procList.join(',')) {
+          if (!syncContigInputs(false)) return;
+        }
+        stepContigNext();
       });
-      document.getElementById('contig-reset-btn').addEventListener('click', resetContig);
-      if (savedMem && Array.isArray(savedMem.blocks) && savedMem.blocks.length > 0) {
-        fitAlgo = ['first', 'best', 'worst'].includes(savedMem.fitAlgo) ? savedMem.fitAlgo : 'first';
-        blocks = savedMem.blocks;
-        procCounter = Math.max(1, Number(savedMem.procCounter) || 1);
+      document.getElementById('contig-prev-btn').addEventListener('click', () => {
+        stopContigTimer();
+        if (contigStep > 0) { contigStep--; renderContigFrame(); }
+      });
+      document.getElementById('contig-end-btn').addEventListener('click', () => {
+        stopContigTimer();
+        const holes = parseNumList(document.getElementById('holes-inp').value);
+        const procs = parseNumList(document.getElementById('procs-inp').value);
+        if (holes.join(',') !== holeSizes.join(',') || procs.join(',') !== procList.join(',')) {
+          if (!syncContigInputs(false)) return;
+        }
+        contigStep = Math.max(0, contigFrames.length - 1);
+        renderContigFrame();
+      });
+      document.getElementById('contig-reset-btn').addEventListener('click', () => {
+        stopContigTimer();
+        contigStep = 0;
+        renderContigFrame();
+      });
+      ['holes-inp', 'procs-inp'].forEach(id => {
+        document.getElementById(id).addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') syncContigInputs(true);
+        });
+      });
+      document.getElementById('alloc-sample-btn').addEventListener('click', () => {
+        document.getElementById('holes-inp').value = '600, 100, 200, 300';
+        document.getElementById('procs-inp').value = '250, 300, 60, 112, 426';
+        syncContigInputs(true);
+        toast('Đã nạp mẫu PDF.');
+      });
+
+      if (savedMem) {
+        if (['first', 'best', 'worst'].includes(savedMem.fitAlgo)) fitAlgo = savedMem.fitAlgo;
+        if (Array.isArray(savedMem.holeSizes) && savedMem.holeSizes.length > 0) holeSizes = savedMem.holeSizes;
+        if (Array.isArray(savedMem.procList) && savedMem.procList.length > 0) procList = savedMem.procList;
+        document.getElementById('holes-inp').value = holeSizes.join(', ');
+        document.getElementById('procs-inp').value = procList.join(', ');
         document.querySelectorAll('.fit-btn').forEach(b => {
           b.className = b.dataset.fit === fitAlgo
             ? 'fit-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-[#4f46e5] shadow-xs'
             : 'fit-btn px-3 py-1.5 rounded-lg text-xs font-bold text-[#475569]';
         });
-        renderContig(`Đã khôi phục trạng thái cấp phát (${fitAlgo.toUpperCase()}) từ lần trước.`, '#4f46e5');
-      } else {
-        resetContig();
       }
+      contigFrames = buildContigFrames();
+      contigStep = 0;
+      renderContigFrame();
 
       // =====================================================
       // 2. ADDRESS TRANSLATION & EAT
       // =====================================================
-      const SEG_TABLE = [
-        { base: 219, limit: 600 },
-        { base: 2300, limit: 14 },
-        { base: 90, limit: 100 },
-        { base: 1327, limit: 580 }
+      const DEFAULT_SEG_TABLE = [
+        { base: 290, length: 500 },
+        { base: 2100, length: 40 },
+        { base: 90, length: 100 },
+        { base: 1327, length: 580 },
+        { base: 1952, length: 98 }
       ];
+      let segTable = DEFAULT_SEG_TABLE.map(r => ({ ...r }));
       const PAGE_TABLE = [5, 2, 7, 1];
 
-      function updateTranslation() {
-        const s = Number(document.getElementById('seg-s').value);
-        const d = Math.max(0, Math.floor(Number(document.getElementById('seg-d').value) || 0));
-        const seg = SEG_TABLE[s];
+      function parseSegQueries(str) {
+        return String(str || '')
+          .split(/[;\n]+/)
+          .map(chunk => chunk.trim())
+          .filter(Boolean)
+          .map(chunk => {
+            const parts = chunk.replace(/[()<>]/g, '').split(/[\s,]+/).filter(Boolean).map(Number);
+            if (parts.length >= 2 && !isNaN(parts[0]) && !isNaN(parts[1])) {
+              return { s: Math.floor(parts[0]), d: Math.floor(parts[1]) };
+            }
+            return null;
+          })
+          .filter(Boolean);
+      }
+
+      function renderSegTable(usedSet = new Set()) {
+        const tbody = document.getElementById('seg-tbody');
+        tbody.innerHTML = segTable.map((row, idx) => `
+          <tr class="${usedSet.has(idx) ? 'bg-[#eef2ff]/70' : 'bg-white'}">
+            <td class="py-1.5 px-2.5 text-center font-extrabold text-[#0f172a] border-r border-[#cbd5e1]">${idx}</td>
+            <td class="py-1 px-2 text-center border-r border-[#cbd5e1]">
+              <input data-sidx="${idx}" data-sfield="base" type="number" min="0" value="${row.base}" class="seg-inp w-20 h-7 px-1.5 text-center font-bold rounded border border-[#cbd5e1] bg-white text-[#0f172a]" />
+            </td>
+            <td class="py-1 px-2 text-center border-r border-[#cbd5e1]">
+              <input data-sidx="${idx}" data-sfield="length" type="number" min="1" value="${row.length}" class="seg-inp w-20 h-7 px-1.5 text-center font-bold rounded border border-[#cbd5e1] bg-white text-[#0f172a]" />
+            </td>
+            <td class="py-1 px-1.5 text-center">
+              <button type="button" data-sdel="${idx}" class="seg-del w-6 h-6 rounded text-[#94a3b8] hover:text-rose-600 hover:bg-rose-50 font-bold" title="Xóa Segment ${idx}">×</button>
+            </td>
+          </tr>
+        `).join('');
+
+        tbody.querySelectorAll('.seg-inp').forEach(inp => {
+          inp.addEventListener('change', (e) => {
+            const idx = Number(e.target.dataset.sidx);
+            const field = e.target.dataset.sfield;
+            const minVal = field === 'length' ? 1 : 0;
+            const v = Math.max(minVal, Math.floor(Number(e.target.value) || 0));
+            e.target.value = v;
+            segTable[idx][field] = v;
+            updateTranslation(false);
+          });
+        });
+
+        tbody.querySelectorAll('.seg-del').forEach(btn => {
+          btn.addEventListener('click', (e) => {
+            if (segTable.length <= 2) { toast('Cần giữ tối thiểu 2 segment.'); return; }
+            segTable.splice(Number(e.currentTarget.dataset.sdel), 1);
+            updateTranslation(true);
+          });
+        });
+      }
+
+      function updateTranslation(rebuildTable = true) {
+        const queries = parseSegQueries(document.getElementById('seg-queries').value);
+        const usedSet = new Set(queries.map(q => q.s).filter(s => s >= 0 && s < segTable.length));
+        if (rebuildTable) renderSegTable(usedSet);
+
         const segRes = document.getElementById('seg-result');
-        if (d < seg.limit) {
-          segRes.className = 'p-3 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-950 font-mono-num text-xs sm:text-sm';
-          segRes.innerHTML = `d (${d}) &lt; limit (${seg.limit}) → Hợp lệ<br/><strong>Physical = ${seg.base} + ${d} = ${seg.base + d}</strong>`;
+        if (queries.length === 0) {
+          segRes.innerHTML = '<div class="p-2.5 rounded-lg bg-[#f8fafc] border border-[#e2e8f0] text-[#64748b]">Nhập ít nhất 1 cặp địa chỉ dạng <code>segment,offset</code> (VD: <code>2,78; 4,100</code>).</div>';
         } else {
-          segRes.className = 'p-3 rounded-xl border border-rose-200 bg-rose-50 text-rose-950 font-mono-num text-xs sm:text-sm';
-          segRes.innerHTML = `d (${d}) &gt;= limit (${seg.limit}) → <strong>TRAP (Lỗi truy cập bộ nhớ)</strong>`;
+          const letters = 'abcdefghijklmnopqrstuvwxyz';
+          segRes.innerHTML = queries.map((q, idx) => {
+            const tag = letters[idx] ? `${letters[idx]}) ` : `#${idx + 1}) `;
+            const seg = segTable[q.s];
+            if (!seg) {
+              return `<div class="p-2.5 rounded-xl border border-rose-200 bg-rose-50 text-rose-900"><strong>${tag}${q.s}, ${q.d}:</strong> Segment ${q.s} không tồn tại trong bảng ⇒ <strong>Địa chỉ có lỗi</strong></div>`;
+            }
+            const phys = seg.base + q.d;
+            const valid = q.d >= 0 && q.d <= seg.length;
+            return valid
+              ? `<div class="p-2.5 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-950">
+                   <div><strong>${tag}${q.s}, ${q.d}:</strong> Địa chỉ vật lý = ${seg.base} + ${q.d} = <strong>${phys}</strong></div>
+                   <div class="text-[11px] mt-0.5">⇒ Ta thấy ${q.d} ≤ ${seg.length} ⇒ <strong>Địa chỉ hợp lệ</strong></div>
+                 </div>`
+              : `<div class="p-2.5 rounded-xl border border-rose-200 bg-rose-50 text-rose-950">
+                   <div><strong>${tag}${q.s}, ${q.d}:</strong> Địa chỉ vật lý tính thử = ${seg.base} + ${q.d} = ${phys}</div>
+                   <div class="text-[11px] mt-0.5">⇒ Ta thấy ${q.d} &gt; ${seg.length} ⇒ <strong>Địa chỉ có lỗi (Lỗi bảo vệ bộ nhớ)</strong></div>
+                 </div>`;
+          }).join('');
         }
 
-        const pgSize = Number(document.getElementById('pg-size').value);
-        const p = Number(document.getElementById('pg-num').value);
-        const pd = Math.max(0, Math.floor(Number(document.getElementById('pg-d').value) || 0));
-        const f = PAGE_TABLE[p];
-        const pgRes = document.getElementById('pg-result');
-        if (pd >= pgSize) {
-          pgRes.className = 'p-3 rounded-xl border border-rose-200 bg-rose-50 text-rose-950 font-mono-num text-xs sm:text-sm';
-          pgRes.innerHTML = `Offset d (${pd}) phải nhỏ hơn Page Size (${pgSize}).`;
+        // 2. Internal Fragmentation in Paging (PDF Pages 37–38)
+        const pageSize = Math.max(1, Math.floor(Number(document.getElementById('ifrag-page-size').value) || 4096));
+        const procSize = Math.max(1, Math.floor(Number(document.getElementById('ifrag-proc-size').value) || 1));
+        const procCount = Math.max(1, Math.floor(Number(document.getElementById('ifrag-proc-count').value) || 1));
+
+        const promptEl = document.getElementById('ifrag-prompt');
+        if (procCount === 1) {
+          promptEl.innerHTML = `<strong>Đề bài:</strong> Tính toán hiện tượng phân mảnh nội xảy ra khi sử dụng hệ thống phân trang với kích thước trang là <strong class="font-mono-num text-[#4f46e5]">${pageSize.toLocaleString('en-US')}</strong> bytes, cho <strong>1</strong> tiến trình cần <strong class="font-mono-num text-[#4f46e5]">${procSize.toLocaleString('en-US')}</strong> bytes?`;
         } else {
-          pgRes.className = 'p-3 rounded-xl border border-[#c7d2fe] bg-[#eef2ff] text-[#1e1b4b] font-mono-num text-xs sm:text-sm';
-          pgRes.innerHTML = `Page ${p} → Frame f = ${f}<br/><strong>Physical = ${f} × ${pgSize} + ${pd} = ${f * pgSize + pd}</strong>`;
+          promptEl.innerHTML = `<strong>Đề bài:</strong> Tính toán hiện tượng phân mảnh nội xảy ra khi sử dụng hệ thống đang có <strong class="font-mono-num text-[#4f46e5]">${procCount.toLocaleString('en-US')}</strong> tiến trình cùng kích thước <strong class="font-mono-num text-[#4f46e5]">${procSize.toLocaleString('en-US')}</strong> bytes đang hoạt động; biết rằng hệ thống sử dụng phân trang với kích thước trang là <strong class="font-mono-num text-[#4f46e5]">${pageSize.toLocaleString('en-US')}</strong> bytes?`;
+        }
+
+        const exactPages = procSize / pageSize;
+        const pages = Math.ceil(exactPages);
+        const exact = procSize % pageSize === 0;
+        const fullPages = exact ? pages : pages - 1;
+        const wastePerProc = pages * pageSize - procSize;
+        const usedLastPage = exact ? pageSize : procSize - fullPages * pageSize;
+        const totalWaste = procCount * wastePerProc;
+        const usedPct = Math.round((usedLastPage / pageSize) * 100);
+        const wastePct = 100 - usedPct;
+
+        const ifragEl = document.getElementById('ifrag-result');
+        if (exact) {
+          ifragEl.innerHTML = `
+            <div class="p-3.5 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-950 font-mono-num text-xs sm:text-sm space-y-1">
+              <div>1. Số trang = ${procSize.toLocaleString('en-US')} / ${pageSize.toLocaleString('en-US')} = <strong>${pages} trang</strong> (chia hết).</div>
+              <div>2. Cấp vừa khít <strong>${pages} trang đầy ${pageSize.toLocaleString('en-US')} bytes</strong> ⇒ <strong>Không xảy ra phân mảnh nội (0 bytes lãng phí)</strong>.</div>
+            </div>
+          `;
+        } else {
+          ifragEl.innerHTML = `
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-center">
+              <div class="lg:col-span-7 p-3.5 rounded-xl border border-[#c7d2fe] bg-[#eef2ff]/60 text-[#1e1b4b] font-mono-num text-xs sm:text-sm space-y-1.5">
+                <div>1. Số trang: ${procSize.toLocaleString('en-US')} / ${pageSize.toLocaleString('en-US')} ≈ <strong>${exactPages.toFixed(2)}</strong> ⇒ làm tròn lên cần <strong>${pages} trang</strong>.</div>
+                <div>2. Phân bổ: <strong>${fullPages}</strong> trang đầy (${pageSize.toLocaleString('en-US')} B) + <strong>1</strong> trang cuối dùng ${usedLastPage.toLocaleString('en-US')} B.</div>
+                <div>3. Phân mảnh nội / 1 tiến trình: ${pages} × ${pageSize.toLocaleString('en-US')} − ${procSize.toLocaleString('en-US')} = <strong class="text-rose-700">${wastePerProc.toLocaleString('en-US')} bytes</strong>.</div>
+                ${procCount > 1 ? `<div class="pt-1 border-t border-[#c7d2fe]">4. Tổng lãng phí (${procCount} tiến trình): ${procCount} × ${wastePerProc.toLocaleString('en-US')} = <strong class="text-rose-700 text-sm">${totalWaste.toLocaleString('en-US')} bytes</strong>.</div>` : ''}
+              </div>
+
+              <div class="lg:col-span-5 p-3.5 rounded-xl border border-[#e2e8f0] bg-[#f8fafc] space-y-2">
+                <div class="flex items-center justify-between text-xs font-bold text-[#0f172a]">
+                  <span>Minh họa trang cuối (#${pages})</span>
+                  <span class="font-mono-num text-[11px] text-[#64748b]">${pageSize.toLocaleString('en-US')} B</span>
+                </div>
+                <div class="h-9 w-full rounded-lg overflow-hidden border border-[#cbd5e1] flex font-mono-num text-[11px] font-bold">
+                  <div style="width:${usedPct}%" class="bg-[#4f46e5] text-white flex items-center justify-center truncate px-1" title="Đã dùng: ${usedLastPage} B">${usedPct >= 18 ? `${usedLastPage} B` : ''}</div>
+                  <div style="width:${wastePct}%" class="bg-rose-100 text-rose-800 border-l border-rose-300 flex items-center justify-center truncate px-1" title="Lãng phí: ${wastePerProc} B">${wastePct >= 18 ? `Thừa ${wastePerProc} B` : ''}</div>
+                </div>
+                <div class="flex items-center justify-between text-[11px] font-mono-num text-[#475569]">
+                  <span>Đã dùng: <strong>${usedLastPage.toLocaleString('en-US')} B</strong> (${usedPct}%)</span>
+                  <span class="text-rose-700">Lãng phí: <strong>${wastePerProc.toLocaleString('en-US')} B</strong> (${wastePct}%)</span>
+                </div>
+              </div>
+            </div>
+          `;
         }
         saveMemory();
       }
+
+      document.getElementById('ifrag-pdf1-btn').addEventListener('click', () => {
+        document.getElementById('ifrag-page-size').value = 4096;
+        document.getElementById('ifrag-proc-size').value = 240445;
+        document.getElementById('ifrag-proc-count').value = 1;
+        updateTranslation(false);
+        toast('Đã nạp mẫu PDF.');
+      });
+
+      document.getElementById('seg-add-btn').addEventListener('click', () => {
+        if (segTable.length >= 8) { toast('Tối đa 8 segment.'); return; }
+        segTable.push({ base: 1000, length: 200 });
+        updateTranslation(true);
+      });
+      document.getElementById('seg-sample-btn').addEventListener('click', () => {
+        segTable = DEFAULT_SEG_TABLE.map(r => ({ ...r }));
+        document.getElementById('seg-queries').value = '2,78; 4,100; 3,420';
+        updateTranslation(true);
+        toast('Đã nạp bảng phân đoạn mẫu PDF.');
+      });
 
       function updateEAT() {
-        const p = Number(document.getElementById('tlb-p').value) / 100;
-        const tlb = Math.max(1, Number(document.getElementById('tlb-time').value) || 20);
-        const ram = Math.max(1, Number(document.getElementById('ram-time').value) || 100);
-        document.getElementById('tlb-p-val').textContent = `${Math.round(p * 100)}%`;
-        const hit = tlb + ram;
-        const miss = tlb + 2 * ram;
-        const eat = p * hit + (1 - p) * miss;
-        document.getElementById('eat-output').textContent = `EAT = ${eat.toFixed(1)} ns`;
+        const pct = Number(document.getElementById('tlb-p').value);
+        const p = pct / 100;
+        const tlb = Math.max(0, Number(document.getElementById('tlb-time').value) || 0);
+        const ram = Math.max(1, Number(document.getElementById('ram-time').value) || 150);
+        document.getElementById('tlb-p-val').textContent = `${pct}%`;
+
+        const noTlb = 2 * ram;
+        const withTlb = (2 - p) * ram + tlb;
+        const savedPct = noTlb > 0 ? (((noTlb - withTlb) / noTlb) * 100).toFixed(1) : '0.0';
+
+        document.getElementById('eat-no-tlb').innerHTML = `
+          <div class="text-[11px] font-extrabold uppercase tracking-wider text-amber-800">a) Không sử dụng TLB</div>
+          <div class="text-xs text-amber-900">1 thao tác = đọc bảng trang (RAM) + truy xuất dữ liệu (RAM)</div>
+          <div class="pt-1">2 × t = 2 × ${ram} = <strong class="text-base">${noTlb} ns</strong></div>
+        `;
+
+        document.getElementById('eat-with-tlb').innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[11px] font-extrabold uppercase tracking-wider text-[#4f46e5]">b) Có sử dụng TLB (EAT)</span>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">Giảm ${savedPct}%</span>
+          </div>
+          <div class="text-xs text-[#3730a3]">EAT = (2 − x%) × t + y = (2 − ${p.toFixed(2)}) × ${ram} + ${tlb}</div>
+          <div class="pt-1">Kết quả: <strong class="text-base text-[#4f46e5]">${withTlb.toFixed(1)} ns</strong></div>
+        `;
         saveMemory();
       }
+
+      document.getElementById('tlb-pdf-btn').addEventListener('click', () => {
+        document.getElementById('ram-time').value = 150;
+        document.getElementById('tlb-p').value = 85;
+        document.getElementById('tlb-time').value = 0;
+        updateEAT();
+        toast('Đã nạp mẫu PDF (t=150ns, x=85%, y=0ns).');
+      });
 
       if (savedMem && savedMem.addr) {
         const a = savedMem.addr;
-        if (a.segS !== undefined) document.getElementById('seg-s').value = a.segS;
-        if (a.segD !== undefined) document.getElementById('seg-d').value = a.segD;
-        if (a.pgSize !== undefined) document.getElementById('pg-size').value = a.pgSize;
-        if (a.pgNum !== undefined) document.getElementById('pg-num').value = a.pgNum;
-        if (a.pgD !== undefined) document.getElementById('pg-d').value = a.pgD;
+        if (Array.isArray(a.segTable) && a.segTable.length >= 2) {
+          segTable = a.segTable.map(r => ({ base: Math.max(0, Number(r.base) || 0), length: Math.max(1, Number(r.length ?? r.limit) || 1) }));
+        }
+        if (typeof a.segQueries === 'string' && a.segQueries.trim()) {
+          document.getElementById('seg-queries').value = a.segQueries;
+        }
+        if (a.ifragPageSize !== undefined) document.getElementById('ifrag-page-size').value = a.ifragPageSize;
+        if (a.ifragProcSize !== undefined) document.getElementById('ifrag-proc-size').value = a.ifragProcSize;
+        if (a.ifragProcCount !== undefined) document.getElementById('ifrag-proc-count').value = a.ifragProcCount;
         if (a.tlbP !== undefined) document.getElementById('tlb-p').value = a.tlbP;
         if (a.tlbTime !== undefined) document.getElementById('tlb-time').value = a.tlbTime;
         if (a.ramTime !== undefined) document.getElementById('ram-time').value = a.ramTime;
       }
-      ['seg-s', 'seg-d', 'pg-size', 'pg-num', 'pg-d'].forEach(id => document.getElementById(id).addEventListener('input', updateTranslation));
+      document.getElementById('seg-queries').addEventListener('input', () => updateTranslation(true));
+      ['ifrag-page-size', 'ifrag-proc-size', 'ifrag-proc-count'].forEach(id => document.getElementById(id).addEventListener('input', () => updateTranslation(false)));
       ['tlb-p', 'tlb-time', 'ram-time'].forEach(id => document.getElementById(id).addEventListener('input', updateEAT));
-      updateTranslation();
+      updateTranslation(true);
       updateEAT();
 
       // =====================================================
