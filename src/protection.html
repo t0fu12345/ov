@@ -21,12 +21,13 @@
     <section class="dsa-card p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
       <div>
         <span class="px-2 py-0.5 rounded bg-rose-50 text-rose-700 font-mono-num text-[11px] font-bold">CHƯƠNG 7 • PROTECTION &amp; SECURITY</span>
-        <h1 class="text-xl sm:text-2xl font-extrabold text-[#0f172a] mt-0.5">Ma trận Phân quyền &amp; Mã hóa RSA</h1>
+        <h1 class="text-xl sm:text-2xl font-extrabold text-[#0f172a] mt-0.5">Ma trận Phân quyền, CHMOD &amp; Mã hóa RSA</h1>
       </div>
 
-      <div role="tablist" class="inline-flex p-1 bg-[#f1f5f9] rounded-xl border border-[#e2e8f0] self-start sm:self-auto">
+      <div role="tablist" class="inline-flex flex-wrap p-1 bg-[#f1f5f9] rounded-xl border border-[#e2e8f0] self-start sm:self-auto">
         <button id="p-tab-matrix" role="tab" aria-selected="true" class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold bg-white text-[#4f46e5] shadow-xs">1. Ma trận Phân quyền</button>
         <button id="p-tab-rsa" role="tab" aria-selected="false" class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold text-[#475569]">2. Mã hóa RSA</button>
+        <button id="p-tab-chmod" role="tab" aria-selected="false" class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold text-[#475569]">3. Lệnh CHMOD</button>
       </div>
     </section>
 
@@ -157,11 +158,84 @@
         </div>
 
         <button id="rsa-run" type="button" class="dsa-btn dsa-btn-primary w-full">Tính khóa &amp; Mã hóa / Giải mã</button>
+
+        <div class="p-3 rounded-xl bg-[#f8fafc] border border-[#e2e8f0] text-xs text-[#334155] space-y-1">
+          <div class="font-extrabold text-[#0f172a]">Cách giải RSA (5 bước)</div>
+          <ol class="list-decimal pl-4 space-y-0.5">
+            <li>Tính <code class="font-mono-num">N = p × q</code> và <code class="font-mono-num">φ(N) = (p − 1)(q − 1)</code>.</li>
+            <li>Tìm <code class="font-mono-num">k_d</code> sao cho <code class="font-mono-num">(k_e × k_d) mod φ(N) = 1</code>.</li>
+            <li>Mã hóa: <code class="font-mono-num">c = m^(k_e) mod N</code> · Giải mã: <code class="font-mono-num">m = c^(k_d) mod N</code>.</li>
+          </ol>
+        </div>
       </div>
 
       <div class="lg:col-span-7 dsa-card p-4 space-y-3">
         <h2 class="text-sm font-extrabold text-[#0f172a]">Các bước tính toán RSA từng bước</h2>
         <div id="rsa-steps" class="space-y-2.5 font-mono-num text-xs sm:text-sm"></div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 3: CHMOD PERMISSIONS (PDF DẠNG BÀI 08, TRANG 31–32)   -->
+    <!-- ========================================================= -->
+    <section id="panel-chmod" class="hidden space-y-4">
+      <!-- Top Input & Presets -->
+      <div class="dsa-card p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-2.5 text-xs">
+            <label class="inline-flex items-center gap-1.5 font-bold text-[#475569]">
+              <span>Chuỗi 9 bit:</span>
+              <input id="chmod-str" type="text" maxlength="9" value="rw-r--r--" placeholder="rw-r--r--" class="font-mono-num h-9 w-32 px-2.5 rounded-lg border border-[#cbd5e1] bg-[#f8fafc] text-sm font-extrabold text-[#0f172a] tracking-widest text-center" />
+            </label>
+            <label class="inline-flex items-center gap-1.5 font-bold text-[#475569]">
+              <span>Hoặc mã số:</span>
+              <input id="chmod-oct" type="text" maxlength="3" value="644" placeholder="644" class="font-mono-num h-9 w-20 px-2.5 rounded-lg border border-[#cbd5e1] bg-[#f8fafc] text-sm font-extrabold text-[#4f46e5] tracking-widest text-center" />
+            </label>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="text-[11px] font-semibold text-[#64748b]">Mẫu:</span>
+            <button type="button" data-chmod="rw-r--r--" class="chmod-preset dsa-btn !min-h-[32px] !py-1 !px-2.5 text-xs font-mono-num">rw-r--r-- (644 · PDF)</button>
+            <button type="button" data-chmod="rwxr-xr-x" class="chmod-preset dsa-btn !min-h-[32px] !py-1 !px-2.5 text-xs font-mono-num">rwxr-xr-x (755)</button>
+            <button type="button" data-chmod="rwx------" class="chmod-preset dsa-btn !min-h-[32px] !py-1 !px-2.5 text-xs font-mono-num">rwx------ (700)</button>
+            <button type="button" data-chmod="rwxrwxrwx" class="chmod-preset dsa-btn !min-h-[32px] !py-1 !px-2.5 text-xs font-mono-num">rwxrwxrwx (777)</button>
+          </div>
+        </div>
+
+        <div class="dsa-step-banner">
+          <span class="w-2.5 h-2.5 rounded-full bg-[#4f46e5] shrink-0"></span>
+          <span id="chmod-cmd-banner" class="font-mono-num text-xs sm:text-sm font-bold">Lệnh tương ứng: chmod 644 &lt;tên_file&gt;</span>
+        </div>
+      </div>
+
+      <!-- Main 2-column stage: Interactive 9-bit + Conversion Table (Left 7/12) & Explanation (Right 5/12) -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+        <div class="lg:col-span-7 dsa-card p-4 sm:p-5 space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="text-sm font-extrabold text-[#0f172a]">Bảng chuyển đổi 9 bit → Nhị phân → Thập phân</h2>
+            <span class="text-[11px] font-semibold text-[#64748b]">Chạm ô r / w / x để bật tắt</span>
+          </div>
+
+          <div id="chmod-groups" class="grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
+
+          <div class="rounded-xl bg-[#f8fafc] border border-[#e2e8f0] p-3 text-xs text-[#475569] flex flex-wrap items-center justify-between gap-2">
+            <span><strong>Quy tắc đổi:</strong> <span class="font-mono-num font-bold text-[#0f172a]">- ⇒ 0</span> · <span class="font-mono-num font-bold text-[#4f46e5]">r, w, x ⇒ 1</span> (trọng số <span class="font-mono-num font-bold">4 · 2 · 1</span>)</span>
+            <span id="chmod-summary-pill" class="font-mono-num font-extrabold px-2.5 py-1 rounded-lg bg-[#0f172a] text-amber-300">chmod 644</span>
+          </div>
+        </div>
+
+        <aside class="lg:col-span-5 dsa-card p-4 sm:p-5 space-y-3 flex flex-col justify-between">
+          <div class="space-y-3">
+            <h2 class="text-sm font-extrabold text-[#0f172a]">Giải thích chế độ phân quyền (Bài giải mẫu)</h2>
+            <div id="chmod-explain" class="space-y-2.5 text-xs sm:text-sm"></div>
+          </div>
+
+          <div class="p-3 rounded-xl bg-indigo-50/70 border border-indigo-200 text-xs text-[#312e81] space-y-1">
+            <div class="font-bold">Cấu trúc 9 bit: <span class="font-mono-num">??? ??? ???</span></div>
+            <div>• <strong>r</strong> (read = 4): Quyền đọc · <strong>w</strong> (write = 2): Quyền ghi · <strong>x</strong> (execute = 1): Quyền thực thi</div>
+            <div>• 3 bộ lần lượt: <strong>Chủ sở hữu</strong> – <strong>Người dùng nhóm</strong> – <strong>Người dùng khác</strong></div>
+          </div>
+        </aside>
       </div>
     </section>
   </main>
@@ -171,26 +245,83 @@
     (() => {
       const toast = (msg) => { if (typeof window.showToast === 'function') window.showToast(msg); };
 
-      // Main Tab Switcher
-      const tMat = document.getElementById('p-tab-matrix');
-      const tRsa = document.getElementById('p-tab-rsa');
-      const pMat = document.getElementById('panel-matrix');
-      const pRsa = document.getElementById('panel-rsa');
-      const switchTab = (isMat) => {
-        tMat.className = isMat ? 'px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold bg-white text-[#4f46e5] shadow-xs' : 'px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold text-[#475569]';
-        tRsa.className = !isMat ? 'px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold bg-white text-[#4f46e5] shadow-xs' : 'px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold text-[#475569]';
-        pMat.classList.toggle('hidden', !isMat);
-        pRsa.classList.toggle('hidden', isMat);
+      const savedProt = window.osStore ? window.osStore.load('protection', null) : null;
+      let activeTab = (savedProt && ['matrix', 'rsa', 'chmod'].includes(savedProt.activeTab)) ? savedProt.activeTab : 'matrix';
+      let chmodBits = (savedProt && Array.isArray(savedProt.chmodBits) && savedProt.chmodBits.length === 9)
+        ? savedProt.chmodBits.map(b => b ? 1 : 0)
+        : [1, 1, 0, 1, 0, 0, 1, 0, 0]; // default rw-r--r-- (644)
+
+      // Main Tab Switcher (3 tabs)
+      const protTabs = {
+        matrix: { btn: document.getElementById('p-tab-matrix'), panel: document.getElementById('panel-matrix') },
+        rsa:    { btn: document.getElementById('p-tab-rsa'),    panel: document.getElementById('panel-rsa') },
+        chmod:  { btn: document.getElementById('p-tab-chmod'),  panel: document.getElementById('panel-chmod') }
       };
-      tMat.addEventListener('click', () => switchTab(true));
-      tRsa.addEventListener('click', () => switchTab(false));
+      const PROT_HELP = {
+        matrix: {
+          badge: 'CHƯƠNG 7 • MA TRẬN PHÂN QUYỀN',
+          title: 'Ma trận Quyền truy cập (Access Matrix)',
+          subtitle: 'Phân biệt "Có quyền" vs "Có cơ hội thực hiện quyền"',
+          sections: [
+            { heading: 'Cấu trúc Ma trận', tone: 'indigo', html: 'Hàng là các <strong>Miền (Domain D)</strong>; cột là các <strong>Đối tượng (Object: file, máy in, hoặc chính các miền)</strong>. Có 2 cách lưu thực tế: <strong>ACL</strong> (lưu theo cột) và <strong>Capability List</strong> (lưu theo hàng).' },
+            { heading: 'Phân biệt * vs + vs Owner vs Control vs Switch', tone: 'sky', items: [
+              '<strong>* (Copy):</strong> Sao chép quyền sang miền khác cùng cột (giữ nguyên quyền gốc).',
+              '<strong>+ (Transfer):</strong> Chuyển quyền sang miền khác cùng cột và <strong>xóa quyền gốc</strong>.',
+              '<strong>Owner:</strong> Toàn quyền đọc/ghi/thực thi (hoặc in) và cấp/hủy quyền trên <strong>cột Object</strong>.',
+              '<strong>Control:</strong> Sửa/hủy quyền trong <strong>hàng của miền</strong> nó điều khiển.',
+              '<strong>Switch:</strong> Chuyển sang miền khác để thừa hưởng các quyền cơ bản của miền đó.'
+            ]}
+          ]
+        },
+        rsa: {
+          badge: 'CHƯƠNG 7 • BẢO MẬT RSA',
+          title: 'Mã hóa bất đối xứng RSA',
+          subtitle: 'Hệ mật khóa công khai (Public / Private Key)',
+          sections: [
+            { heading: 'Bản chất', tone: 'indigo', html: 'Dùng cặp 2 khóa khác nhau: <strong>Khóa công khai (k_e, N)</strong> để mã hóa và <strong>Khóa bí mật (k_d, N)</strong> để giải mã.' },
+            { heading: 'Điều kiện chọn khóa (Lưu ý thi)', tone: 'amber', items: [
+              '<code>p, q</code> phải là 2 số nguyên tố khác nhau; bản rõ <code>m &lt; N</code>.',
+              '<code>k_e</code> phải nguyên tố cùng nhau với <code>φ(N)</code> (<code>gcd(k_e, φ(N)) = 1</code>).',
+              'Độ an toàn dựa trên bài toán khó phân tích số nguyên lớn <code>N</code> ra thừa số nguyên tố <code>p × q</code>.'
+            ]}
+          ]
+        },
+        chmod: {
+          badge: 'CHƯƠNG 7 • CHMOD (LINUX)',
+          title: 'Phân quyền tập tin CHMOD',
+          subtitle: '9 bit quyền rwx chia 3 nhóm đối tượng',
+          sections: [
+            { heading: 'Ý nghĩa 3 nhóm & 3 quyền (PDF Tr. 31–32)', tone: 'indigo', items: [
+              '3 bộ 3 bit lần lượt cho: <strong>Chủ sở hữu (Owner)</strong> – <strong>Người dùng nhóm (Group)</strong> – <strong>Người dùng khác (Others)</strong>.',
+              '<code>r</code> = đọc (<strong>4</strong>) · <code>w</code> = ghi (<strong>2</strong>) · <code>x</code> = thực thi (<strong>1</strong>) · <code>-</code> = không có quyền (<strong>0</strong>).'
+            ]},
+            { heading: 'Mẹo đổi nhanh sang số', tone: 'emerald', html: 'Cộng trực tiếp trọng số trong từng nhóm 3 ký tự. Ví dụ: <code>rw-</code> = 4+2+0 = <strong>6</strong>, <code>r-x</code> = 4+0+1 = <strong>5</strong>, <code>r--</code> = 4+0+0 = <strong>4</strong> ⇒ <code>rw-r--r-- = 644</code>.' }
+          ]
+        }
+      };
+
+      const switchTab = (key, persist = true) => {
+        activeTab = key;
+        Object.entries(protTabs).forEach(([k, obj]) => {
+          const active = k === key;
+          obj.btn.setAttribute('aria-selected', String(active));
+          obj.btn.className = active
+            ? 'px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold bg-white text-[#4f46e5] shadow-xs'
+            : 'px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold text-[#475569]';
+          obj.panel.classList.toggle('hidden', !active);
+        });
+        if (persist) saveProtection();
+        if (typeof window.setOsHelp === 'function' && PROT_HELP[key]) {
+          window.setOsHelp(PROT_HELP[key]);
+        }
+      };
+      Object.entries(protTabs).forEach(([k, { btn }]) => btn.addEventListener('click', () => switchTab(k, true)));
 
       // =====================================================
       // 1. ACCESS CONTROL MATRIX
       // =====================================================
       const DOMAINS = ['D1', 'D2', 'D3'];
       const OBJECTS = ['F1', 'F2', 'F3', 'Printer', 'D1', 'D2', 'D3'];
-      const savedProt = window.osStore ? window.osStore.load('protection', null) : null;
       let protReady = false;
       let matrix = {};
       let currentDomain = 'D1';
@@ -201,7 +332,9 @@
       function saveProtection() {
         if (!protReady || !window.osStore || !matrix.D1) return;
         window.osStore.save('protection', {
+          activeTab,
           matrix, currentDomain, analyzeDomain, viewMode,
+          chmodBits,
           rsa: {
             p: document.getElementById('rsa-p').value,
             q: document.getElementById('rsa-q').value,
@@ -654,8 +787,140 @@
         runRSA();
       });
       document.getElementById('rsa-run').addEventListener('click', runRSA);
+
+      // =====================================================
+      // 3. CHMOD PERMISSION CALCULATOR (PDF DẠNG 08)
+      // =====================================================
+      const CHMOD_GROUPS = [
+        { title: 'Chủ sở hữu', sub: 'Owner (u)', offset: 0, badge: 'bg-indigo-50 text-indigo-700 border-indigo-200' },
+        { title: 'Người dùng nhóm', sub: 'Group (g)', offset: 3, badge: 'bg-sky-50 text-sky-700 border-sky-200' },
+        { title: 'Người dùng khác', sub: 'Others (o)', offset: 6, badge: 'bg-emerald-50 text-emerald-700 border-emerald-200' }
+      ];
+      const BIT_CHARS = ['r', 'w', 'x'];
+      const BIT_WEIGHTS = [4, 2, 1];
+      const BIT_NAMES = ['đọc', 'ghi', 'thực thi'];
+
+      function bitsToStr(bits) {
+        return bits.map((b, idx) => b ? BIT_CHARS[idx % 3] : '-').join('');
+      }
+      function bitsToOct(bits) {
+        return [0, 3, 6].map(off => bits[off] * 4 + bits[off + 1] * 2 + bits[off + 2]).join('');
+      }
+
+      function renderChmod(skipInputs = false) {
+        const str = bitsToStr(chmodBits);
+        const oct = bitsToOct(chmodBits);
+        if (!skipInputs) {
+          document.getElementById('chmod-str').value = str;
+          document.getElementById('chmod-oct').value = oct;
+        }
+        document.getElementById('chmod-cmd-banner').textContent = `Lệnh tương ứng: chmod ${oct} <tên_file>   (${str})`;
+        document.getElementById('chmod-summary-pill').textContent = `chmod ${oct}`;
+
+        const groupsEl = document.getElementById('chmod-groups');
+        groupsEl.innerHTML = CHMOD_GROUPS.map(g => {
+          const b0 = chmodBits[g.offset], b1 = chmodBits[g.offset + 1], b2 = chmodBits[g.offset + 2];
+          const bin = `${b0}${b1}${b2}`;
+          const dec = b0 * 4 + b1 * 2 + b2;
+          const terms = [b0 ? '4' : '0', b1 ? '2' : '0', b2 ? '1' : '0'].join(' + ');
+          return `
+            <div class="rounded-xl border border-[#cbd5e1] bg-[#f8fafc] p-3 space-y-2.5">
+              <div class="flex items-center justify-between gap-1">
+                <div>
+                  <div class="text-xs font-extrabold text-[#0f172a]">${g.title}</div>
+                  <div class="text-[10px] font-mono-num text-[#64748b]">${g.sub}</div>
+                </div>
+                <span class="font-mono-num text-base font-extrabold px-2 py-0.5 rounded-lg border ${g.badge}">${dec}</span>
+              </div>
+
+              <div class="grid grid-cols-3 gap-1.5">
+                ${[0, 1, 2].map(k => {
+                  const idx = g.offset + k;
+                  const on = chmodBits[idx] === 1;
+                  return `
+                    <button type="button" data-bit="${idx}" class="chmod-bit h-12 rounded-lg border-2 font-mono-num flex flex-col items-center justify-center transition ${
+                      on ? 'bg-[#4f46e5] border-[#4338ca] text-white shadow-xs' : 'bg-white border-[#cbd5e1] text-[#94a3b8] hover:border-[#94a3b8]'
+                    }">
+                      <span class="text-sm font-extrabold leading-none">${on ? BIT_CHARS[k] : '-'}</span>
+                      <span class="text-[9px] opacity-85 mt-0.5">${on ? `1 (${BIT_WEIGHTS[k]})` : '0'}</span>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+
+              <div class="pt-1.5 border-t border-[#e2e8f0] font-mono-num text-[11px] flex items-center justify-between text-[#475569]">
+                <span>Nhị phân: <strong class="text-[#0f172a]">${bin}</strong></span>
+                <span>${terms} = <strong class="text-[#4f46e5]">${dec}</strong></span>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        groupsEl.querySelectorAll('.chmod-bit').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const idx = Number(btn.dataset.bit);
+            chmodBits[idx] = chmodBits[idx] ? 0 : 1;
+            renderChmod();
+          });
+        });
+
+        const expEl = document.getElementById('chmod-explain');
+        expEl.innerHTML = CHMOD_GROUPS.map(g => {
+          const slice = chmodBits.slice(g.offset, g.offset + 3);
+          const sym = slice.map((b, k) => b ? BIT_CHARS[k] : '-').join('');
+          const perms = slice.map((b, k) => b ? BIT_NAMES[k] : null).filter(Boolean);
+          let desc = 'Không có quyền nào';
+          if (perms.length === 1) desc = `Có quyền ${perms[0]} file`;
+          else if (perms.length === 2) desc = `Có quyền ${perms[0]} và ${perms[1]} file`;
+          else if (perms.length === 3) desc = `Có đầy đủ quyền đọc, ghi và thực thi file`;
+          return `
+            <div class="p-3 rounded-xl bg-[#f8fafc] border border-[#e2e8f0] flex items-start justify-between gap-2">
+              <div>
+                <div class="font-bold text-[#0f172a]">${g.title}</div>
+                <div class="text-xs text-[#475569] mt-0.5">${desc}</div>
+              </div>
+              <span class="font-mono-num text-xs font-extrabold px-2 py-1 rounded-md bg-white border border-[#cbd5e1] text-[#4f46e5] shrink-0">${sym}</span>
+            </div>
+          `;
+        }).join('');
+
+        saveProtection();
+      }
+
+      document.getElementById('chmod-str').addEventListener('input', (e) => {
+        const val = e.target.value.trim().toLowerCase();
+        if (val.length === 9 && /^[r-][w-][x-][r-][w-][x-][r-][w-][x-]$/.test(val)) {
+          chmodBits = Array.from(val, ch => ch === '-' ? 0 : 1);
+          document.getElementById('chmod-oct').value = bitsToOct(chmodBits);
+          renderChmod(true);
+        }
+      });
+
+      document.getElementById('chmod-oct').addEventListener('input', (e) => {
+        const val = e.target.value.trim();
+        if (/^[0-7]{3}$/.test(val)) {
+          chmodBits = [];
+          for (const ch of val) {
+            const d = Number(ch);
+            chmodBits.push((d >> 2) & 1, (d >> 1) & 1, d & 1);
+          }
+          document.getElementById('chmod-str').value = bitsToStr(chmodBits);
+          renderChmod(true);
+        }
+      });
+
+      document.querySelectorAll('.chmod-preset').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const s = btn.dataset.chmod;
+          chmodBits = Array.from(s, ch => ch === '-' ? 0 : 1);
+          renderChmod();
+        });
+      });
+
       protReady = true;
       runRSA();
+      renderChmod();
+      switchTab(activeTab, false);
     })();
   </script>
 </body>

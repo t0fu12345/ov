@@ -215,9 +215,45 @@
       };
 
       const TAB_META = {
-        contiguous: { name: 'Phân bố Liên tục (Contiguous)', short: 'Liên tục' },
-        linked: { name: 'Phân bố Liên kết (Linked)', short: 'Liên kết' },
-        indexed: { name: 'Phân bố Lập chỉ mục (Indexed)', short: 'Lập chỉ mục' }
+        contiguous: {
+          name: 'Phân bố Liên tục (Contiguous)', short: 'Liên tục',
+          help: {
+            badge: 'TẬP TIN • LIÊN TỤC',
+            title: 'Phân bố Liên tục (Contiguous)',
+            subtitle: 'Các khối của tập tin nằm kề nhau trên đĩa',
+            sections: [
+              { heading: 'Bản chất', tone: 'indigo', html: 'Mỗi tập tin chiếm một dãy khối vật lý <strong>liền kề nhau</strong> trên đĩa; FCB chỉ cần lưu <em>khối bắt đầu</em> và <em>độ dài n</em>.' },
+              { heading: 'Ưu điểm', tone: 'emerald', items: ['Truy cập tuần tự và <strong>truy cập trực tiếp (ngẫu nhiên)</strong> đều rất nhanh.', 'Xóa đầu/cuối tốn <strong>0 I/O</strong>, thêm cuối chỉ tốn <strong>1 I/O</strong>.'] },
+              { heading: 'Nhược điểm', tone: 'rose', items: ['Chèn/xóa ở đầu hoặc giữa phải <strong>dịch toàn bộ các khối phía sau</strong> (mỗi khối tốn 1 đọc + 1 ghi = 2 I/O).', 'Dễ gây <strong>phân mảnh ngoài</strong> và khó mở rộng kích thước tập tin.'] }
+            ]
+          }
+        },
+        linked: {
+          name: 'Phân bố Liên kết (Linked)', short: 'Liên kết',
+          help: {
+            badge: 'TẬP TIN • LIÊN KẾT',
+            title: 'Phân bố Liên kết (Linked)',
+            subtitle: 'Các khối nằm rải rác, nối nhau bằng con trỏ',
+            sections: [
+              { heading: 'Bản chất', tone: 'indigo', html: 'Các khối nằm phân tán ở bất kỳ đâu trên đĩa; mỗi khối chứa con trỏ trỏ tới khối kế tiếp (FCB lưu con trỏ đầu/cuối).' },
+              { heading: 'Ưu điểm', tone: 'emerald', items: ['<strong>Không có phân mảnh ngoài</strong>, dễ dàng mở rộng kích thước file.', 'Thêm/xóa ở đầu chỉ tốn <strong>1 I/O</strong> (đổi con trỏ FCB).'] },
+              { heading: 'Nhược điểm', tone: 'rose', items: ['<strong>Không hỗ trợ truy cập trực tiếp</strong> — muốn tới khối <code>i</code> phải duyệt tuần tự từ khối 1 (tốn <code>i</code> lần đọc đĩa).', 'Tốn thêm không gian lưu con trỏ và kém tin cậy nếu đứt 1 liên kết.'] }
+            ]
+          }
+        },
+        indexed: {
+          name: 'Phân bố Lập chỉ mục (Indexed)', short: 'Lập chỉ mục',
+          help: {
+            badge: 'TẬP TIN • LẬP CHỈ MỤC',
+            title: 'Phân bố Lập chỉ mục (Indexed)',
+            subtitle: 'Tập trung toàn bộ con trỏ vào Index Block (RAM)',
+            sections: [
+              { heading: 'Bản chất', tone: 'indigo', html: 'Mỗi tập tin có một <strong>Khối chỉ mục (Index Block)</strong> chứa mảng con trỏ trỏ thẳng tới từng khối dữ liệu trên đĩa (thường nạp sẵn vào RAM).' },
+              { heading: 'Ưu điểm', tone: 'emerald', items: ['Hỗ trợ <strong>truy cập trực tiếp</strong> nhanh và <strong>không có phân mảnh ngoài</strong>.', 'Thêm ở mọi vị trí chỉ tốn <strong>1 I/O</strong> (ghi khối mới); xóa ở mọi vị trí tốn <strong>0 I/O</strong> đĩa.'] },
+              { heading: 'Nhược điểm', tone: 'rose', items: ['Tốn thêm dung lượng cho khối chỉ mục (đặc biệt lãng phí với file quá nhỏ).', 'Kích thước file tối đa bị giới hạn bởi số con trỏ trong Index Block (khắc phục bằng chỉ mục nhiều cấp).'] }
+            ]
+          }
+        }
       };
 
       // Exact formulas from "Phương pháp giải bài tập Hệ điều hành.pdf" (pages 29–30)
@@ -954,6 +990,9 @@
         renderTabs();
         renderFormulaStrip();
         renderFrame();
+        if (typeof window.setOsHelp === 'function' && TAB_META[state.tab] && TAB_META[state.tab].help) {
+          window.setOsHelp(TAB_META[state.tab].help);
+        }
       }
 
       function stepNext() {

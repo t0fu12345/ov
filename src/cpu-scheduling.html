@@ -131,6 +131,9 @@
         </div>
       </div>
 
+      <!-- Inline Step-by-Step Solving Guide for Active Algorithm -->
+      <div id="cpu-solve-guide" class="rounded-xl bg-[#f8fafc] border border-[#e2e8f0] px-3.5 py-2.5 text-xs text-[#334155] flex flex-wrap items-center justify-between gap-2"></div>
+
       <!-- Playback Bar -->
       <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[#e2e8f0]">
         <div class="flex flex-wrap items-center gap-2">
@@ -283,75 +286,6 @@
         </table>
       </div>
     </section>
-
-    <!-- COMPACT REFERENCE NOTE (MATCHING USER SCREENSHOT) -->
-    <section class="dsa-card p-4 sm:p-5 space-y-3">
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <h2 class="text-sm sm:text-base font-extrabold text-[#0f172a]">Ghi chú nhanh: Độc quyền (Non-preemptive) vs Trưng dụng (Preemptive)</h2>
-        <div class="flex flex-wrap gap-1.5 text-[11px] font-medium">
-          <span class="px-2 py-0.5 rounded bg-rose-50 text-rose-700">Convoy Effect: FCFS</span>
-          <span class="px-2 py-0.5 rounded bg-amber-50 text-amber-800">Starvation → Aging: SJF / Priority</span>
-          <span class="px-2 py-0.5 rounded bg-indigo-50 text-indigo-700">q lớn → FCFS · q nhỏ → nhiều Context Switch</span>
-        </div>
-      </div>
-
-      <div class="overflow-x-auto">
-        <table class="w-full text-xs border-collapse">
-          <thead>
-            <tr class="text-left text-[#64748b] border-b border-[#e2e8f0]">
-              <th class="py-2 px-2.5 font-bold">Thuật toán</th>
-              <th class="py-2 px-2.5 font-bold">Độc quyền (Non-preemptive)</th>
-              <th class="py-2 px-2.5 font-bold">Trưng dụng (Preemptive)</th>
-              <th class="py-2 px-2.5 font-bold">Bản chất ngắn gọn</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-[#e2e8f0] text-[#334155]">
-            <tr>
-              <td class="py-2 px-2.5 font-bold text-[#0f172a]">FCFS</td>
-              <td class="py-2 px-2.5"><span class="px-2 py-0.5 rounded bg-sky-50 text-sky-700 font-bold">Có</span></td>
-              <td class="py-2 px-2.5 text-[#94a3b8]">Không</td>
-              <td class="py-2 px-2.5">Đến trước chạy trước cho đến khi kết thúc hẳn, không ngắt ngang.</td>
-            </tr>
-            <tr>
-              <td class="py-2 px-2.5 font-bold text-[#0f172a]">SJF</td>
-              <td class="py-2 px-2.5"><span class="px-2 py-0.5 rounded bg-sky-50 text-sky-700 font-bold">Có</span></td>
-              <td class="py-2 px-2.5 text-[#94a3b8]">Không</td>
-              <td class="py-2 px-2.5">Đã chọn tiến trình Burst Time ngắn nhất thì chạy xong mới xét tiếp.</td>
-            </tr>
-            <tr>
-              <td class="py-2 px-2.5 font-bold text-[#0f172a]">SRTF</td>
-              <td class="py-2 px-2.5 text-[#94a3b8]">Không</td>
-              <td class="py-2 px-2.5"><span class="px-2 py-0.5 rounded bg-violet-50 text-violet-700 font-bold">Có</span></td>
-              <td class="py-2 px-2.5">SJF phiên bản Preemptive — ngắt ngay nếu có tiến trình mới đến có thời gian còn lại ngắn hơn.</td>
-            </tr>
-            <tr>
-              <td class="py-2 px-2.5 font-bold text-[#0f172a]">Round-Robin (RR)</td>
-              <td class="py-2 px-2.5 text-[#94a3b8]">Không</td>
-              <td class="py-2 px-2.5"><span class="px-2 py-0.5 rounded bg-violet-50 text-violet-700 font-bold">Có</span></td>
-              <td class="py-2 px-2.5">Dùng ngắt đồng hồ (Timer interrupt) thu hồi CPU mỗi khi hết lượng tử <span class="font-mono-num font-bold">q</span>.</td>
-            </tr>
-            <tr>
-              <td class="py-2 px-2.5 font-bold text-[#0f172a]">Priority Scheduling</td>
-              <td class="py-2 px-2.5"><span class="px-2 py-0.5 rounded bg-sky-50 text-sky-700 font-bold">Có (dạng 1)</span></td>
-              <td class="py-2 px-2.5"><span class="px-2 py-0.5 rounded bg-violet-50 text-violet-700 font-bold">Có (dạng 2)</span></td>
-              <td class="py-2 px-2.5">Dạng 1 chạy hết mới đổi; dạng 2 ngắt ngay khi có tiến trình mới ưu tiên cao hơn (số nhỏ hơn).</td>
-            </tr>
-            <tr class="bg-indigo-50/40">
-              <td class="py-2 px-2.5 font-bold text-[#0f172a]">RR + Priority <span class="ml-1 px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-700 text-[10px] font-bold">Đặc biệt</span></td>
-              <td class="py-2 px-2.5 text-[#94a3b8]">Không</td>
-              <td class="py-2 px-2.5"><span class="px-2 py-0.5 rounded bg-violet-50 text-violet-700 font-bold">Có</span></td>
-              <td class="py-2 px-2.5">Luôn chọn tiến trình có độ ưu tiên cao nhất (số nhỏ nhất); các tiến trình <strong>cùng độ ưu tiên</strong> chia sẻ CPU luân phiên kiểu Round-Robin theo lượng tử <span class="font-mono-num font-bold">q</span>, và bị ngắt ngay nếu có tiến trình mới ưu tiên cao hơn đến.</td>
-            </tr>
-            <tr>
-              <td class="py-2 px-2.5 font-bold text-[#0f172a]">Multilevel Feedback Queue</td>
-              <td class="py-2 px-2.5 text-[#94a3b8]">Không</td>
-              <td class="py-2 px-2.5"><span class="px-2 py-0.5 rounded bg-violet-50 text-violet-700 font-bold">Có</span></td>
-              <td class="py-2 px-2.5">Tiến trình bị ngắt khi hết quantum ở hàng đợi trên sẽ bị đẩy xuống hàng đợi dưới.</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
   </main>
 
   <script src="shared/os-nav.js"></script>
@@ -397,13 +331,104 @@
       };
 
       const ALGO_META = {
-        'fcfs': { label: 'FCFS • Độc quyền', preemptive: false },
-        'sjf': { label: 'SJF • Độc quyền', preemptive: false },
-        'srtf': { label: 'SRTF • Trưng dụng', preemptive: true },
-        'rr': { label: 'Round-Robin • Trưng dụng', preemptive: true },
-        'priority-np': { label: 'Priority (NP) • Độc quyền', preemptive: false },
-        'priority-p': { label: 'Priority (P) • Trưng dụng', preemptive: true },
-        'rr-priority': { label: 'RR + Priority • Trưng dụng', preemptive: true }
+        'fcfs': {
+          label: 'FCFS • Độc quyền', preemptive: false,
+          solve: '<strong>Cách giải FCFS:</strong> 1) Xếp tiến trình theo Arrival Time (AT) tăng dần → 2) Cấp CPU cho tiến trình đến trước chạy liền một mạch đến hết → 3) Tính <code>TAT = CT − AT</code>, <code>WT = TAT − BT</code>.',
+          help: {
+            badge: 'CPU • FCFS (ĐỘC QUYỀN)',
+            title: 'First-Come, First-Served (FCFS)',
+            subtitle: 'Đến trước phục vụ trước — Không trưng dụng',
+            sections: [
+              { heading: 'Bản chất', tone: 'indigo', html: 'Tiến trình nào vào Ready Queue trước được cấp CPU trước và giữ CPU cho đến khi hoàn tất (hàng đợi FIFO).' },
+              { heading: 'Ưu điểm', tone: 'emerald', items: ['Đơn giản nhất, dễ cài đặt bằng hàng đợi FIFO.', 'Công bằng theo thứ tự đến, không gây đói tài nguyên (Starvation).'] },
+              { heading: 'Nhược điểm', tone: 'rose', items: ['Thời gian chờ trung bình (Avg WT) thường rất lớn.', 'Gây <strong>Hiệu ứng đoàn xe (Convoy Effect)</strong>: các tiến trình ngắn phải chờ 1 tiến trình dài chiếm CPU xong mới được chạy.'] }
+            ]
+          }
+        },
+        'sjf': {
+          label: 'SJF • Độc quyền', preemptive: false,
+          solve: '<strong>Cách giải SJF:</strong> 1) Tại thời điểm CPU rảnh, xét các tiến trình đã vào hệ thống (<code>AT ≤ t</code>) → 2) Chọn tiến trình có <strong>Burst Time nhỏ nhất</strong> chạy đến hết → 3) Tính <code>TAT</code>, <code>WT</code>.',
+          help: {
+            badge: 'CPU • SJF (ĐỘC QUYỀN)',
+            title: 'Shortest Job First (SJF)',
+            subtitle: 'Tiến trình ngắn nhất chạy trước — Không trưng dụng',
+            sections: [
+              { heading: 'Bản chất', tone: 'indigo', html: 'Trong các tiến trình đã sẵn sàng, chọn tiến trình có tổng thời gian CPU (Burst Time) nhỏ nhất để chạy hết.' },
+              { heading: 'Ưu điểm', tone: 'emerald', items: ['<strong>Tối ưu về lý thuyết:</strong> cho thời gian chờ trung bình (Avg WT) nhỏ nhất trong nhóm độc quyền.'] },
+              { heading: 'Nhược điểm & Lưu ý thi', tone: 'rose', items: ['Khó cài đặt thực tế vì HĐH không biết trước chính xác độ dài CPU burst tiếp theo (chỉ dự đoán bằng trung bình hàm mũ: <code>τₙ₊₁ = α·tₙ + (1−α)·τₙ</code>).', 'Dễ gây <strong>đói tài nguyên (Starvation)</strong> cho tiến trình dài ⇒ khắc phục bằng kỹ thuật <strong>Lão hóa (Aging)</strong>.'] }
+            ]
+          }
+        },
+        'srtf': {
+          label: 'SRTF • Trưng dụng', preemptive: true,
+          solve: '<strong>Cách giải SRTF:</strong> 1) Mỗi khi có tiến trình mới đến, so sánh <code>BT mới</code> với <code>thời gian còn lại</code> của tiến trình đang chạy → 2) Nếu nhỏ hơn thì <strong>ngắt ngay</strong> để nhường CPU → 3) Vẽ Gantt & tính <code>TAT</code>, <code>WT</code>.',
+          help: {
+            badge: 'CPU • SRTF (TRƯNG DỤNG)',
+            title: 'Shortest Remaining Time First (SRTF)',
+            subtitle: 'Phiên bản trưng dụng (Preemptive) của SJF',
+            sections: [
+              { heading: 'Bản chất', tone: 'indigo', html: 'Luôn cấp CPU cho tiến trình có <strong>thời gian còn lại (Remaining Time)</strong> nhỏ nhất; ngắt ngay tiến trình đang chạy nếu có tiến trình mới ngắn hơn đến.' },
+              { heading: 'Ưu điểm', tone: 'emerald', items: ['Đạt thời gian chờ trung bình (Avg WT) <strong>nhỏ nhất tuyệt đối</strong> trong mọi thuật toán lập lịch CPU.', 'Tiến trình ngắn được phản hồi rất nhanh.'] },
+              { heading: 'Nhược điểm', tone: 'rose', items: ['Phát sinh thêm chi phí chuyển ngữ cảnh (Context Switch) khi ngắt.', 'Vẫn gây <strong>Starvation</strong> cho tiến trình dài nếu liên tục có tiến trình ngắn đến ⇒ cần <strong>Aging</strong>.'] }
+            ]
+          }
+        },
+        'rr': {
+          label: 'Round-Robin • Trưng dụng', preemptive: true,
+          solve: '<strong>Cách giải Round-Robin:</strong> 1) Mỗi tiến trình chạy tối đa 1 lượng tử <code>q</code> → 2) Hết <code>q</code> mà chưa xong thì đẩy về cuối Ready Queue → 3) Lặp vòng tròn cho đến hết rồi tính <code>TAT</code>, <code>WT</code>.',
+          help: {
+            badge: 'CPU • ROUND-ROBIN (TRƯNG DỤNG)',
+            title: 'Round-Robin (RR)',
+            subtitle: 'Xoay vòng theo lượng tử thời gian q',
+            sections: [
+              { heading: 'Bản chất', tone: 'indigo', html: 'Mỗi tiến trình được dùng CPU tối đa 1 lượng tử <code>q</code> (dùng ngắt đồng hồ Timer interrupt). Hết <code>q</code> chưa xong sẽ về cuối Ready Queue.' },
+              { heading: 'Ưu điểm', tone: 'emerald', items: ['Công bằng, <strong>không gây Starvation</strong>.', 'Thời gian phản hồi (Response Time) tốt — phù hợp hệ thống chia sẻ thời gian (time-sharing).'] },
+              { heading: 'Ảnh hưởng của lượng tử q (Rất hay thi)', tone: 'amber', items: ['<strong>q quá lớn:</strong> RR suy biến thành <strong>FCFS</strong> (mất tính tương tác).', '<strong>q quá nhỏ:</strong> số lần chuyển ngữ cảnh (<strong>Context Switch</strong>) tăng vọt, tăng chi phí phụ (overhead) và giảm hiệu năng CPU.'] }
+            ]
+          }
+        },
+        'priority-np': {
+          label: 'Priority (NP) • Độc quyền', preemptive: false,
+          solve: '<strong>Cách giải Priority (NP):</strong> 1) Xét các tiến trình đã đến (<code>AT ≤ t</code>) → 2) Chọn tiến trình có <strong>độ ưu tiên cao nhất (số nhỏ nhất)</strong> chạy hết không ngắt → 3) Tính <code>TAT</code>, <code>WT</code>.',
+          help: {
+            badge: 'CPU • PRIORITY (ĐỘC QUYỀN)',
+            title: 'Priority Scheduling (Non-preemptive)',
+            subtitle: 'Số càng nhỏ = Độ ưu tiên càng cao',
+            sections: [
+              { heading: 'Bản chất', tone: 'indigo', html: 'Khi CPU rảnh, chọn tiến trình sẵn sàng có độ ưu tiên cao nhất (số nhỏ nhất) và cho chạy đến khi kết thúc hẳn.' },
+              { heading: 'Ưu điểm', tone: 'emerald', items: ['Linh hoạt, cho phép ưu tiên các tác vụ quan trọng của hệ thống.', 'Ít tốn chi phí chuyển ngữ cảnh hơn dạng trưng dụng.'] },
+              { heading: 'Nhược điểm & Khắc phục', tone: 'rose', items: ['Gây <strong>đói tài nguyên (Starvation / Indefinite blocking)</strong> cho tiến trình ưu tiên thấp.', '<strong>Cách khắc phục:</strong> kỹ thuật <strong>Lão hóa (Aging)</strong> — tăng dần độ ưu tiên của tiến trình chờ lâu theo thời gian.'] }
+            ]
+          }
+        },
+        'priority-p': {
+          label: 'Priority (P) • Trưng dụng', preemptive: true,
+          solve: '<strong>Cách giải Priority (P):</strong> 1) Luôn chọn tiến trình ưu tiên cao nhất (số nhỏ nhất) → 2) Khi có tiến trình mới ưu tiên cao hơn đến, <strong>ngắt ngay</strong> tiến trình đang chạy → 3) Tính <code>TAT</code>, <code>WT</code>.',
+          help: {
+            badge: 'CPU • PRIORITY (TRƯNG DỤNG)',
+            title: 'Priority Scheduling (Preemptive)',
+            subtitle: 'Ngắt ngay khi có tiến trình ưu tiên cao hơn',
+            sections: [
+              { heading: 'Bản chất', tone: 'indigo', html: 'Tiến trình ưu tiên cao hơn (số nhỏ hơn) vừa vào hệ thống sẽ lập tức chiếm quyền CPU từ tiến trình đang chạy.' },
+              { heading: 'Ưu điểm', tone: 'emerald', items: ['Phản ứng cực nhanh với các tiến trình khẩn cấp / thời gian thực.'] },
+              { heading: 'Nhược điểm & Khắc phục', tone: 'rose', items: ['Tốn thêm chi phí chuyển ngữ cảnh khi ngắt liên tục.', 'Gây <strong>Starvation</strong> cho tiến trình ưu tiên thấp ⇒ khắc phục bằng <strong>Aging</strong>.'] }
+            ]
+          }
+        },
+        'rr-priority': {
+          label: 'RR + Priority • Trưng dụng', preemptive: true,
+          solve: '<strong>Cách giải RR + Priority:</strong> 1) Luôn chọn nhóm có <strong>Priority nhỏ nhất</strong> → 2) Các tiến trình <strong>cùng Priority</strong> xoay vòng theo quantum <code>q</code> → 3) Ngắt ngay nếu có tiến trình mới ưu tiên cao hơn đến.',
+          help: {
+            badge: 'CPU • ĐẶC BIỆT (TRƯNG DỤNG)',
+            title: 'Priority kết hợp Round-Robin',
+            subtitle: 'Ưu tiên cao chạy trước · Cùng ưu tiên chạy xoay vòng RR',
+            sections: [
+              { heading: 'Bản chất (PDF Tr. 9)', tone: 'indigo', html: 'Kết hợp 2 thuật toán: tiến trình có độ ưu tiên cao hơn (số nhỏ hơn) thực hiện trước; các tiến trình có <strong>cùng độ ưu tiên</strong> chia sẻ CPU luân phiên kiểu Round-Robin theo quantum <code>q</code>.' },
+              { heading: 'Ưu điểm', tone: 'emerald', items: ['Đảm bảo thứ tự ưu tiên hệ thống đồng thời chia sẻ công bằng giữa các tiến trình cùng mức ưu tiên.'] },
+              { heading: 'Nhược điểm', tone: 'rose', items: ['Tiến trình ở mức ưu tiên thấp vẫn có thể bị <strong>Starvation</strong> nếu nhóm ưu tiên cao liên tục có việc ⇒ cần kết hợp <strong>Aging</strong>.'] }
+            ]
+          }
+        }
       };
 
       const usesQuantum = (algo = currentAlgo) => algo === 'rr' || algo === 'rr-priority';
@@ -669,6 +694,15 @@
             : currentAlgo === 'rr-priority'
               ? `RR + Priority (q=${quantum}) • Trưng dụng`
               : ALGO_META[currentAlgo].label;
+
+        const meta = ALGO_META[currentAlgo];
+        const guideEl = document.getElementById('cpu-solve-guide');
+        if (guideEl && meta && meta.solve) {
+          guideEl.innerHTML = `<span>${meta.solve}</span><span class="font-mono-num text-[11px] font-bold text-[#4f46e5] shrink-0">Bấm ? để xem lý thuyết ${currentAlgo.toUpperCase()}</span>`;
+        }
+        if (typeof window.setOsHelp === 'function' && meta && meta.help) {
+          window.setOsHelp(meta.help);
+        }
       }
 
       function renderEditor() {

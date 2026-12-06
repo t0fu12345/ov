@@ -72,13 +72,12 @@
               <div id="contig-max-hole" class="font-mono-num text-base font-extrabold text-emerald-700">600 KB</div>
             </div>
           </div>
-          <div class="text-xs text-[#475569] space-y-2">
-            <div class="p-2.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-950">
-              <strong>Phân mảnh ngoài (External):</strong> Tổng vùng trống đủ nhưng bị chia nhỏ rời rạc nên không cấp được. Khắc phục: <strong>Compaction</strong> hoặc <strong>Paging</strong>.
-            </div>
-            <div class="p-2.5 rounded-lg bg-sky-50 border border-sky-200 text-sky-950">
-              <strong>Phân mảnh trong (Internal):</strong> Phần dư thừa bên trong khung/khối cố định đã cấp cho tiến trình.
-            </div>
+          <div class="text-xs text-[#334155] space-y-2 pt-1 border-t border-[#e2e8f0]">
+            <div class="font-extrabold text-[#0f172a]">Cách giải &amp; Đánh giá (PDF Tr. 10–13)</div>
+            <ol class="list-decimal pl-4 space-y-1 leading-relaxed">
+              <li>Xét từng tiến trình theo thứ tự: <strong>First-fit</strong> (ô đầu tiên đủ), <strong>Best-fit</strong> (ô nhỏ nhất vừa đủ), <strong>Worst-fit</strong> (ô lớn nhất).</li>
+              <li><strong>Đánh giá hiệu quả:</strong> Ưu tiên thuật toán đáp ứng đủ nhiều tiến trình hơn. Nếu hòa ⇒ xét theo thứ tự: <strong>First-fit</strong> (nhanh) &gt; <strong>Best-fit</strong> (ít phân mảnh) &gt; <strong>Worst-fit</strong> (dễ mở rộng).</li>
+            </ol>
           </div>
         </aside>
       </div>
@@ -159,6 +158,13 @@
             <input id="ram-time" type="number" min="10" max="500" value="100" class="font-mono-num w-full h-8 px-2 rounded border border-[#cbd5e1] font-bold" />
           </div>
         </div>
+
+        <div class="p-3 rounded-xl bg-[#f8fafc] border border-[#e2e8f0] text-xs text-[#334155] space-y-1">
+          <div><strong>Cách giải nhanh (PDF Tr. 37–41):</strong></div>
+          <div>• <strong>Phân đoạn:</strong> Kiểm tra <code class="font-mono-num">d &lt; limit</code> (hoặc <code>≤</code> theo đề) → hợp lệ thì <code class="font-mono-num">Physical = Base + d</code>, sai thì báo lỗi (Trap).</div>
+          <div>• <strong>Phân mảnh nội (Paging):</strong> Tính <code class="font-mono-num">pages = ⌈X / PageSize⌉</code> → lãng phí = <code class="font-mono-num">pages × PageSize − X</code> (với <code>p</code> tiến trình: nhân thêm <code>p</code>).</div>
+          <div>• <strong>TLB:</strong> Nếu tra TLB = <code>y</code>, RAM = <code>t</code>, hit-ratio = <code>x%</code> ⇒ <code class="font-mono-num">EAT = (2 − x%)·t + y</code>.</div>
+        </div>
       </div>
     </section>
 
@@ -223,10 +229,7 @@
           <div id="pr-grid" class="inline-flex gap-2 min-w-full"></div>
         </div>
 
-        <div class="flex flex-wrap gap-2 pt-2 border-t border-[#e2e8f0] text-xs text-[#475569]">
-          <span class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-800 font-medium"><strong>Belady's Anomaly:</strong> Tăng frame nhưng Page Fault lại tăng (chỉ gặp ở FIFO, không gặp ở LRU &amp; OPT).</span>
-          <span class="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-800 font-medium"><strong>Thrashing:</strong> Thiếu frame → đổi trang liên tục → CPU utilization tụt dốc.</span>
-        </div>
+        <div id="pr-solve-guide" class="pt-2 border-t border-[#e2e8f0] text-xs text-[#334155]"></div>
       </div>
     </section>
   </main>
@@ -246,6 +249,91 @@
         addr:   { btn: document.getElementById('m-tab-addr'),   panel: document.getElementById('panel-addr') },
         page:   { btn: document.getElementById('m-tab-page'),   panel: document.getElementById('panel-page') }
       };
+      function updateMemoryHelp() {
+        if (typeof window.setOsHelp !== 'function') return;
+        if (activeTab === 'contig') {
+          const fitMap = {
+            first: {
+              title: 'First-fit (Cấp phát liên tục)',
+              sub: 'Chọn lỗ trống đầu tiên đủ lớn',
+              pros: ['Tốc độ tìm kiếm nhanh nhất (dừng ngay khi gặp lỗ đủ lớn).'],
+              cons: ['Dễ dồn các mảnh trống nhỏ ở đầu bộ nhớ (phân mảnh ngoài).']
+            },
+            best: {
+              title: 'Best-fit (Cấp phát liên tục)',
+              sub: 'Chọn lỗ trống nhỏ nhất vừa đủ',
+              pros: ['Hạn chế lãng phí lớn trên từng ô, giữ lại các lỗ to cho tiến trình lớn.'],
+              cons: ['Phải duyệt toàn bộ danh sách lỗ trống; sinh ra nhiều mảnh dư siêu nhỏ khó dùng lại.']
+            },
+            worst: {
+              title: 'Worst-fit (Cấp phát liên tục)',
+              sub: 'Chọn lỗ trống lớn nhất hiện có',
+              pros: ['Phần dư để lại thường vẫn đủ lớn để cấp cho tiến trình khác (tăng khả năng mở rộng).'],
+              cons: ['Phải duyệt toàn bộ lỗ trống; nhanh làm vỡ các vùng nhớ lớn.']
+            }
+          };
+          const f = fitMap[fitAlgo] || fitMap.first;
+          window.setOsHelp({
+            badge: `BỘ NHỚ • ${fitAlgo.toUpperCase()}-FIT`,
+            title: f.title,
+            subtitle: f.sub,
+            sections: [
+              { heading: 'Ưu điểm', tone: 'emerald', items: f.pros },
+              { heading: 'Nhược điểm', tone: 'rose', items: f.cons },
+              { heading: 'Phân mảnh ngoài vs Phân mảnh trong', tone: 'amber', items: [
+                '<strong>Phân mảnh ngoài (External):</strong> Tổng vùng trống đủ nhưng không liên tục nên không cấp được ⇒ khắc phục bằng <strong>Dồn bộ nhớ (Compaction)</strong> hoặc <strong>Phân trang (Paging)</strong>.',
+                '<strong>Phân mảnh trong (Internal):</strong> Phần nhớ dư thừa bên trong khối cố định đã cấp cho tiến trình.'
+              ]}
+            ]
+          });
+        } else if (activeTab === 'addr') {
+          window.setOsHelp({
+            badge: 'BỘ NHỚ • ĐỊA CHỈ & TLB',
+            title: 'Phân đoạn, Phân trang & Bộ đệm TLB',
+            subtitle: 'Chuyển đổi địa chỉ logic → vật lý',
+            sections: [
+              { heading: 'Tại sao cần TLB?', tone: 'indigo', html: 'Bảng trang lưu trong RAM khiến mỗi lần đọc dữ liệu tốn <strong>2 lần truy cập bộ nhớ</strong> (1 lần đọc bảng trang + 1 lần đọc dữ liệu). <strong>TLB</strong> là bộ đệm phần cứng siêu nhanh giúp giảm còn <strong>1 lần</strong> khi hit.' },
+              { heading: 'Phân trang (Paging) vs Phân đoạn (Segmentation)', tone: 'sky', items: [
+                '<strong>Paging:</strong> Chia khung kích thước cố định → <strong>không phân mảnh ngoài</strong>, chỉ có phân mảnh trong (trung bình ½ kích thước trang ở trang cuối).',
+                '<strong>Segmentation:</strong> Chia theo đoạn logic (Code, Stack, Data) có <code>Base</code> & <code>Limit</code> → dễ bảo vệ nhưng có thể gây phân mảnh ngoài.'
+              ]}
+            ]
+          });
+        } else {
+          const prMap = {
+            fifo: {
+              title: 'Thay thế trang FIFO',
+              sub: 'First-In, First-Out — Thay trang vào bộ nhớ sớm nhất',
+              pros: ['Đơn giản nhất, dễ cài đặt bằng hàng đợi.'],
+              cons: ['Không tối ưu, thường thay trang nhiều lần.', '<strong>Nghịch lý Belady (Belady\'s Anomaly):</strong> Tăng số khung trang nhưng số lỗi trang lại tăng lên — <strong>chỉ xảy ra ở FIFO</strong>, không xảy ra ở LRU và OPT.']
+            },
+            lru: {
+              title: 'Thay thế trang LRU',
+              sub: 'Least Recently Used — Nhìn về quá khứ',
+              pros: ['Hiệu năng rất gần với tối ưu, <strong>không bị nghịch lý Belady</strong>.'],
+              cons: ['Tốn chi phí phần cứng / bộ nhớ để theo dõi thời điểm truy cập gần nhất của từng trang.']
+            },
+            opt: {
+              title: 'Thay thế trang OPT (Optimal)',
+              sub: 'Nhìn về tương lai — Thay trang lâu nhất không dùng nữa',
+              pros: ['Cho số Page Fault <strong>nhỏ nhất lý thuyết</strong>, không bị nghịch lý Belady.'],
+              cons: ['<strong>Không dùng được trong thực tế</strong> vì HĐH không thể biết trước chuỗi tham chiếu tương lai; chỉ dùng làm chuẩn để đánh giá các thuật toán khác.']
+            }
+          };
+          const p = prMap[prAlgo] || prMap.fifo;
+          window.setOsHelp({
+            badge: `BỘ NHỚ ẢO • ${prAlgo.toUpperCase()}`,
+            title: p.title,
+            subtitle: p.sub,
+            sections: [
+              { heading: 'Ưu điểm', tone: 'emerald', items: p.pros },
+              { heading: 'Nhược điểm & Lưu ý thi', tone: 'rose', items: p.cons },
+              { heading: 'Hiện tượng Thrashing', tone: 'amber', html: 'Xảy ra khi tiến trình không được cấp đủ khung trang → lỗi trang liên tục (chỉ lo đổi trang đĩa ↔ RAM) làm <strong>CPU Utilization tụt dốc nghiêm trọng</strong>.' }
+            ]
+          });
+        }
+      }
+
       function activateMemTab(k, persist = true) {
         activeTab = k;
         Object.entries(tabs).forEach(([key, obj]) => {
@@ -257,6 +345,7 @@
           obj.panel.classList.toggle('hidden', !active);
         });
         if (persist) saveMemory();
+        if (memReady) updateMemoryHelp();
       }
       Object.entries(tabs).forEach(([k, { btn }]) => {
         btn.addEventListener('click', () => activateMemTab(k, true));
@@ -377,6 +466,7 @@
         document.getElementById('contig-free-total').textContent = `${totalFree} KB`;
         document.getElementById('contig-max-hole').textContent = `${maxFree} KB`;
         saveMemory();
+        if (memReady && activeTab === 'contig') updateMemoryHelp();
       }
 
       document.querySelectorAll('.fit-btn').forEach(btn => {
@@ -624,7 +714,17 @@
         saveMemory();
         prSteps = simulatePageReplacement();
         prIdx = 0;
+        const guideEl = document.getElementById('pr-solve-guide');
+        if (guideEl) {
+          const rule = prAlgo === 'fifo'
+            ? '<strong>FIFO:</strong> Khi hết frame trống, thay trang <strong>vào bộ nhớ sớm nhất</strong>.'
+            : prAlgo === 'lru'
+              ? '<strong>LRU:</strong> Nhìn về <strong>quá khứ</strong>, thay trang <strong>lâu nhất chưa được dùng lại</strong>.'
+              : '<strong>OPT:</strong> Nhìn về <strong>tương lai</strong>, thay trang <strong>xa nhất mới dùng lại</strong> (hoặc không dùng nữa).';
+          guideEl.innerHTML = `<strong>Cách giải (PDF Tr. 14–16):</strong> Nạp từng trang vào frame; nếu trang đã có ⇒ <strong>HIT</strong> (không đổi); nếu chưa có ⇒ <strong>FAULT (*)</strong>. ${rule}`;
+        }
         renderPr();
+        if (memReady && activeTab === 'page') updateMemoryHelp();
       }
 
       document.querySelectorAll('.pr-btn').forEach(btn => {

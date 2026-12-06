@@ -180,21 +180,14 @@
           <div id="req-checklist" class="space-y-2 text-xs"></div>
         </div>
 
-        <!-- Deadlock Quick Card -->
-        <div class="dsa-card p-4 space-y-3">
-          <h2 class="text-sm font-extrabold text-[#0f172a]">4 Điều kiện cần của Deadlock</h2>
-          <div class="grid grid-cols-2 gap-1.5 text-xs font-semibold">
-            <div class="px-2.5 py-2 rounded-lg bg-[#f8fafc] border border-[#e2e8f0] text-[#334155]">1. Loại trừ tương hỗ</div>
-            <div class="px-2.5 py-2 rounded-lg bg-[#f8fafc] border border-[#e2e8f0] text-[#334155]">2. Giữ và chờ</div>
-            <div class="px-2.5 py-2 rounded-lg bg-[#f8fafc] border border-[#e2e8f0] text-[#334155]">3. Không trưng dụng</div>
-            <div class="px-2.5 py-2 rounded-lg bg-[#f8fafc] border border-[#e2e8f0] text-[#334155]">4. Chờ vòng tròn</div>
+        <!-- Step-by-Step Solving Guide (Inline, syncs with Safety / Request mode) -->
+        <div class="dsa-card p-4 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <h2 id="banker-guide-title" class="text-sm font-extrabold text-[#0f172a]">Cách giải Safety Algorithm</h2>
+            <span class="font-mono-num text-[10px] font-bold px-2 py-0.5 rounded bg-[#eef2ff] text-[#4f46e5]">PDF Tr. 24–28</span>
           </div>
-          <div class="p-2.5 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-950 leading-relaxed">
-            <strong>Lưu ý thi:</strong> Trạng thái <span class="font-mono-num font-bold">Unsafe</span> chưa chắc đã Deadlock ngay, nhưng có nguy cơ dẫn tới Deadlock. <span class="font-mono-num font-bold">Safe</span> đảm bảo 100% không Deadlock.
-          </div>
-          <div class="p-2.5 rounded-lg bg-sky-50 border border-sky-200 text-xs text-sky-950 leading-relaxed">
-            <strong>Đồ thị RAG:</strong> 1 thực thể/tài nguyên + có chu trình ⇒ <strong>Deadlock</strong>. Nhiều thực thể + có chu trình ⇒ <strong>Chưa chắc</strong>.
-          </div>
+          <ol id="banker-guide-steps" class="list-decimal pl-4 space-y-1.5 text-xs text-[#334155] leading-relaxed"></ol>
+          <div id="banker-total-res" class="p-2.5 rounded-lg bg-emerald-50 border border-emerald-200 font-mono-num text-[11px] text-emerald-950"></div>
         </div>
       </aside>
     </section>
@@ -573,9 +566,79 @@
         document.getElementById('play-icon').innerHTML = '<polygon points="6 4 20 12 6 20 6 4"/>';
       }
 
+      function updateBankerGuide() {
+        const titleEl = document.getElementById('banker-guide-title');
+        const stepsEl = document.getElementById('banker-guide-steps');
+        const totEl = document.getElementById('banker-total-res');
+
+        if (mode === 'safety') {
+          titleEl.textContent = 'Cách giải Safety Algorithm';
+          stepsEl.innerHTML = [
+            'Tính ma trận nhu cầu: <strong class="font-mono-num">Need = Max − Allocation</strong>.',
+            'Khởi tạo <strong class="font-mono-num">Work = Available</strong>, đặt <strong class="font-mono-num">Finish[i] = false</strong>.',
+            'Tìm tiến trình <strong class="font-mono-num">Pᵢ</strong> chưa xong có <strong class="font-mono-num">Needᵢ ≤ Work</strong>.',
+            'Cấp phát & thu hồi: <strong class="font-mono-num">Work = Work + Allocationᵢ</strong>, đặt <strong class="font-mono-num">Finish[i] = true</strong>. Lặp lại.',
+            'Nếu tất cả <strong class="font-mono-num">Finish = true</strong> ⇒ <strong>Safe</strong> (ghi chuỗi an toàn); ngược lại ⇒ <strong>Unsafe</strong>.'
+          ].map(s => `<li>${s}</li>`).join('');
+        } else {
+          titleEl.textContent = 'Cách giải Resource-Request';
+          stepsEl.innerHTML = [
+            'Kiểm tra <strong class="font-mono-num">Requestᵢ ≤ Needᵢ</strong> (nếu sai ⇒ lỗi vượt mức khai báo).',
+            'Kiểm tra <strong class="font-mono-num">Requestᵢ ≤ Available</strong> (nếu sai ⇒ Pᵢ phải chờ).',
+            'Giả lập cấp phát: <strong class="font-mono-num">Avail -= Req</strong>, <strong class="font-mono-num">Alloc += Req</strong>, <strong class="font-mono-num">Need -= Req</strong>.',
+            'Chạy lại <strong>Safety Algorithm</strong>: nếu Safe ⇒ chấp nhận cấp phát; nếu Unsafe ⇒ từ chối & khôi phục.'
+          ].map(s => `<li>${s}</li>`).join('');
+        }
+
+        const totals = Array.from({ length: m }, (_, j) => {
+          const sumAlloc = alloc.reduce((acc, row) => acc + (row[j] || 0), 0);
+          return `${RES_NAMES[j]}=${sumAlloc + (avail[j] || 0)}`;
+        });
+        totEl.innerHTML = `<strong>Tổng thể hiện (ΣAlloc + Avail):</strong> ${totals.join(' · ')}<div class="text-[10px] mt-0.5 opacity-90">Mẹo PDF: Dòng cuối Work phải khớp đúng tổng thể hiện này.</div>`;
+
+        if (typeof window.setOsHelp === 'function') {
+          window.setOsHelp({
+            badge: 'CHƯƠNG 2 • DEADLOCK',
+            title: 'Deadlock & Giải thuật Banker',
+            subtitle: 'Bản chất bế tắc, 4 điều kiện cần và đồ thị RAG',
+            sections: [
+              {
+                heading: 'Deadlock (Bế tắc) là gì?',
+                tone: 'indigo',
+                html: 'Là tình trạng một nhóm tiến trình <strong>chờ đợi lẫn nhau vô hạn</strong> vì mỗi tiến trình đang giữ tài nguyên mà tiến trình khác cần, khiến không tiến trình nào tiếp tục được.'
+              },
+              {
+                heading: '4 điều kiện cần (phải xảy ra đồng thời)',
+                tone: 'rose',
+                items: [
+                  '<strong>Loại trừ tương hỗ (Mutual Exclusion):</strong> Tài nguyên không thể dùng chung cùng lúc.',
+                  '<strong>Giữ và chờ (Hold and Wait):</strong> Tiến trình giữ ít nhất 1 tài nguyên và chờ thêm tài nguyên khác.',
+                  '<strong>Không trưng dụng (No Preemption):</strong> Chỉ tiến trình đang giữ mới tự nguyện giải phóng tài nguyên.',
+                  '<strong>Chờ vòng tròn (Circular Wait):</strong> Tồn tại chu trình P₀ chờ P₁, P₁ chờ P₂, …, Pₙ chờ P₀.'
+                ]
+              },
+              {
+                heading: 'Trạng thái Unsafe có phải Deadlock không?',
+                tone: 'amber',
+                html: '<strong>Không.</strong> <em>Safe state</em> đảm bảo chắc chắn không xảy ra Deadlock; còn <em>Unsafe state</em> chỉ là trạng thái <strong>có nguy cơ</strong> rơi vào Deadlock chứ chưa chắc đã bế tắc ngay.'
+              },
+              {
+                heading: 'Đồ thị cấp phát tài nguyên (RAG)',
+                tone: 'sky',
+                items: [
+                  'Mỗi tài nguyên chỉ có <strong>1 thực thể</strong> + có chu trình ⇒ <strong>Chắc chắn Deadlock</strong>.',
+                  'Tài nguyên có <strong>nhiều thực thể</strong> + có chu trình ⇒ <strong>Chưa chắc Deadlock</strong>.'
+                ]
+              }
+            ]
+          });
+        }
+      }
+
       function rebuild() {
         stopTimer();
         if (window.osStore) window.osStore.save('banker', { mode, n, m, avail, alloc, maxM, reqPid, reqVec });
+        updateBankerGuide();
         frames = mode === 'safety' ? buildSafetyFrames(avail, alloc, maxM) : buildRequestFrames();
         stepIdx = 0;
         renderFrame();

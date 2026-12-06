@@ -215,6 +215,95 @@
     }, ms);
   };
 
+  // Context-Aware Floating Theory Help (? Button + Popup)
+  let helpFab = null;
+  let helpPanel = null;
+  let helpOpen = false;
+
+  function ensureHelpWidget() {
+    if (helpFab && helpPanel) return;
+
+    helpPanel = document.createElement('aside');
+    helpPanel.id = 'os-help-panel';
+    helpPanel.className = 'os-help-panel';
+    helpPanel.setAttribute('role', 'dialog');
+    helpPanel.setAttribute('aria-label', 'Lý thuyết trọng tâm');
+    helpPanel.innerHTML =
+      '<div class="os-help-head">' +
+      '  <div>' +
+      '    <span id="os-help-badge" style="display:inline-block;padding:2px 7px;border-radius:6px;background:#eef2ff;color:#4f46e5;font-family:var(--font-mono);font-size:10px;font-weight:800;text-transform:uppercase;">LÝ THUYẾT</span>' +
+      '    <h3 id="os-help-title" style="margin:4px 0 0;font-size:0.95rem;font-weight:800;color:#0f172a;"></h3>' +
+      '    <p id="os-help-sub" style="margin:2px 0 0;font-size:0.75rem;color:#64748b;"></p>' +
+      '  </div>' +
+      '  <button type="button" id="os-help-close" aria-label="Đóng lý thuyết" style="width:28px;height:28px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;color:#475569;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;font-weight:700;">✕</button>' +
+      '</div>' +
+      '<div id="os-help-body" class="os-help-body"></div>';
+
+    helpFab = document.createElement('button');
+    helpFab.type = 'button';
+    helpFab.id = 'os-help-fab';
+    helpFab.className = 'os-help-fab';
+    helpFab.setAttribute('aria-expanded', 'false');
+    helpFab.setAttribute('aria-controls', 'os-help-panel');
+    helpFab.setAttribute('title', 'Xem lý thuyết trọng tâm');
+    helpFab.textContent = '?';
+
+    document.body.appendChild(helpPanel);
+    document.body.appendChild(helpFab);
+
+    const setOpen = function (next) {
+      helpOpen = next;
+      helpPanel.classList.toggle('is-open', helpOpen);
+      helpFab.setAttribute('aria-expanded', String(helpOpen));
+      helpFab.textContent = helpOpen ? '✕' : '?';
+    };
+
+    helpFab.addEventListener('click', function (e) {
+      e.stopPropagation();
+      setOpen(!helpOpen);
+    });
+
+    document.getElementById('os-help-close').addEventListener('click', function () {
+      setOpen(false);
+    });
+
+    document.addEventListener('click', function (e) {
+      if (helpOpen && !helpPanel.contains(e.target) && e.target !== helpFab) {
+        setOpen(false);
+      }
+    });
+
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && helpOpen) setOpen(false);
+    });
+  }
+
+  window.setOsHelp = function setOsHelp(cfg) {
+    if (!cfg) return;
+    ensureHelpWidget();
+    document.getElementById('os-help-badge').textContent = cfg.badge || 'LÝ THUYẾT';
+    document.getElementById('os-help-title').textContent = cfg.title || '';
+    const subEl = document.getElementById('os-help-sub');
+    subEl.textContent = cfg.subtitle || '';
+    subEl.style.display = cfg.subtitle ? 'block' : 'none';
+    helpFab.title = 'Lý thuyết: ' + (cfg.title || 'Trọng tâm');
+
+    const body = document.getElementById('os-help-body');
+    const sections = Array.isArray(cfg.sections) ? cfg.sections : [];
+    body.innerHTML = sections.map(function (sec) {
+      const tone = sec.tone ? ' tone-' + sec.tone : '';
+      const content = sec.html
+        ? '<div>' + sec.html + '</div>'
+        : '<ul class="os-help-list">' + (sec.items || []).map(function (it) { return '<li>' + it + '</li>'; }).join('') + '</ul>';
+      return (
+        '<div class="os-help-sec' + tone + '">' +
+        (sec.heading ? '<div class="os-help-sec-title">' + sec.heading + '</div>' : '') +
+        content +
+        '</div>'
+      );
+    }).join('');
+  };
+
   function initNav() {
     if (document.getElementById('dsa-site-header')) {
       return;

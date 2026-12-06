@@ -87,6 +87,8 @@
         <div class="rounded-xl bg-[#f8fafc] border border-[#e2e8f0] p-3 overflow-x-auto">
           <svg id="disk-svg" viewBox="0 0 700 320" class="w-full min-w-[540px] h-auto block" role="img" aria-label="Biểu đồ di chuyển đầu đọc đĩa"></svg>
         </div>
+
+        <div id="disk-solve-guide" class="rounded-xl bg-[#f8fafc] border border-[#e2e8f0] px-3.5 py-2.5 text-xs text-[#334155]"></div>
       </div>
 
       <aside class="lg:col-span-4 space-y-4">
@@ -118,65 +120,6 @@
           <div id="perf-out" class="p-2.5 rounded-xl bg-[#eef2ff] border border-[#c7d2fe] font-mono-num text-xs text-[#1e1b4b] space-y-1"></div>
         </div>
       </aside>
-    </section>
-
-    <!-- PROS & CONS COMPARISON TABLE -->
-    <section class="dsa-card p-4 sm:p-5 space-y-3">
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h2 class="text-sm sm:text-base font-extrabold text-[#0f172a]">Ưu &amp; Nhược điểm các thuật toán Lập lịch Đĩa</h2>
-          <p class="text-xs text-[#64748b]">Bấm vào một dòng để chuyển nhanh thuật toán trên biểu đồ</p>
-        </div>
-        <div class="flex flex-wrap gap-1.5 text-[11px] font-medium">
-          <span class="px-2 py-0.5 rounded bg-rose-50 text-rose-700">Starvation: SSTF</span>
-          <span class="px-2 py-0.5 rounded bg-sky-50 text-sky-700">Chờ đồng đều: C-SCAN / C-LOOK</span>
-          <span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700">Không đi thừa ra biên: LOOK / C-LOOK</span>
-        </div>
-      </div>
-
-      <div class="overflow-x-auto">
-        <table class="w-full text-xs border-collapse">
-          <thead>
-            <tr class="bg-[#f8fafc] text-[#475569] border-y border-[#e2e8f0] text-left">
-              <th class="py-2.5 px-3 font-bold whitespace-nowrap">Thuật toán</th>
-              <th class="py-2.5 px-3 font-bold">Ưu điểm</th>
-              <th class="py-2.5 px-3 font-bold">Nhược điểm</th>
-            </tr>
-          </thead>
-          <tbody id="disk-compare-tbody" class="divide-y divide-[#e2e8f0] text-[#334155]">
-            <tr data-algo-row="fcfs" class="cursor-pointer transition hover:bg-[#f8fafc]">
-              <td class="py-2.5 px-3 font-mono-num font-extrabold text-[#0f172a] whitespace-nowrap">FCFS</td>
-              <td class="py-2.5 px-3">Đơn giản, dễ cài đặt, công bằng tuyệt đối — <strong>không gây đói tài nguyên (Starvation)</strong>.</td>
-              <td class="py-2.5 px-3">Đầu đọc nhảy qua lại nhiều nên tổng quãng đường di chuyển lớn, thời gian seek kém tối ưu.</td>
-            </tr>
-            <tr data-algo-row="sstf" class="cursor-pointer transition hover:bg-[#f8fafc]">
-              <td class="py-2.5 px-3 font-mono-num font-extrabold text-[#0f172a] whitespace-nowrap">SSTF</td>
-              <td class="py-2.5 px-3">Giảm mạnh tổng quãng đường di chuyển và thời gian tìm kiếm trung bình so với FCFS.</td>
-              <td class="py-2.5 px-3">Tương tự SJF nên dễ gây <strong>Starvation</strong> cho các yêu cầu nằm xa đầu đọc; thời gian chờ chênh lệch lớn.</td>
-            </tr>
-            <tr data-algo-row="scan" class="cursor-pointer transition hover:bg-[#f8fafc]">
-              <td class="py-2.5 px-3 font-mono-num font-extrabold text-[#0f172a] whitespace-nowrap">SCAN <span class="text-[10px] font-semibold text-[#64748b]">(Thang máy)</span></td>
-              <td class="py-2.5 px-3">Không gây starvation, hiệu năng ổn định và thông lượng cao khi tải đĩa lớn.</td>
-              <td class="py-2.5 px-3">Đi thừa ra tận biên đĩa (<span class="font-mono-num">0</span> hoặc <span class="font-mono-num">199</span>) dù không có yêu cầu; thời gian chờ chưa đồng đều giữa các vùng.</td>
-            </tr>
-            <tr data-algo-row="cscan" class="cursor-pointer transition hover:bg-[#f8fafc]">
-              <td class="py-2.5 px-3 font-mono-num font-extrabold text-[#0f172a] whitespace-nowrap">C-SCAN</td>
-              <td class="py-2.5 px-3">Cung cấp <strong>thời gian chờ đồng đều hơn SCAN</strong> nhờ chỉ phục vụ theo một chiều cố định.</td>
-              <td class="py-2.5 px-3">Vẫn đi thừa ra tận cả 2 biên đĩa và tốn quãng đường quay đầu không phục vụ yêu cầu nào.</td>
-            </tr>
-            <tr data-algo-row="look" class="cursor-pointer transition hover:bg-[#f8fafc]">
-              <td class="py-2.5 px-3 font-mono-num font-extrabold text-[#0f172a] whitespace-nowrap">LOOK</td>
-              <td class="py-2.5 px-3">Tối ưu hơn SCAN vì <strong>loại bỏ quãng đường thừa ra biên</strong> — quay đầu ngay tại yêu cầu cuối ở mỗi phía.</td>
-              <td class="py-2.5 px-3">Thời gian chờ vẫn chưa đồng đều hoàn toàn như C-LOOK đối với các yêu cầu vừa bị đầu đọc đi qua.</td>
-            </tr>
-            <tr data-algo-row="clook" class="cursor-pointer transition hover:bg-[#f8fafc]">
-              <td class="py-2.5 px-3 font-mono-num font-extrabold text-[#0f172a] whitespace-nowrap">C-LOOK</td>
-              <td class="py-2.5 px-3">Tối ưu hơn C-SCAN: vừa <strong>không đi thừa ra biên</strong>, vừa đảm bảo <strong>thời gian chờ đồng đều</strong>.</td>
-              <td class="py-2.5 px-3">Cài đặt phức tạp hơn FCFS/SCAN; vẫn có bước nhảy quay về yêu cầu xa nhất ở chiều ngược lại.</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
     </section>
   </main>
 
@@ -392,6 +335,75 @@
         document.getElementById('d-play-icon').innerHTML = '<polygon points="6 4 20 12 6 20 6 4"/>';
       }
 
+      const DISK_INFO = {
+        fcfs: {
+          solve: '<strong>Cách giải FCFS:</strong> 1) Xuất phát từ <code>Head</code> → 2) Quét lần lượt đúng thứ tự hàng đợi đề bài → 3) Cộng tổng <code>|a − b|</code> giữa các mốc liên tiếp.',
+          help: {
+            badge: 'ĐĨA • FCFS', title: 'FCFS (First-Come, First-Served)', subtitle: 'Phục vụ đúng thứ tự yêu cầu đến',
+            sections: [
+              { heading: 'Bản chất', tone: 'indigo', html: 'Đầu đọc di chuyển tới từng cylinder theo đúng thứ tự xuất hiện trong hàng đợi.' },
+              { heading: 'Ưu điểm', tone: 'emerald', items: ['Đơn giản nhất, công bằng tuyệt đối, <strong>không gây Starvation</strong>.'] },
+              { heading: 'Nhược điểm', tone: 'rose', items: ['Đầu đọc nhảy qua lại nhiều nên tổng quãng đường di chuyển lớn, hiệu năng kém tối ưu.'] }
+            ]
+          }
+        },
+        sstf: {
+          solve: '<strong>Cách giải SSTF:</strong> 1) Từ vị trí hiện tại, chọn yêu cầu có <code>|x − cur|</code> nhỏ nhất → 2) Lặp lại đến hết → 3) Cộng tổng quãng đường.',
+          help: {
+            badge: 'ĐĨA • SSTF', title: 'SSTF (Shortest Seek Time First)', subtitle: 'Chọn yêu cầu gần đầu đọc nhất',
+            sections: [
+              { heading: 'Bản chất', tone: 'indigo', html: 'Tại mỗi bước, luôn di chuyển đầu đọc đến cylinder có khoảng cách gần vị trí hiện tại nhất.' },
+              { heading: 'Ưu điểm', tone: 'emerald', items: ['Giảm mạnh tổng quãng đường di chuyển và thời gian seek trung bình so với FCFS.'] },
+              { heading: 'Nhược điểm', tone: 'rose', items: ['Tương tự SJF nên dễ gây <strong>Starvation</strong> cho các yêu cầu nằm ở xa đầu đọc.'] }
+            ]
+          }
+        },
+        scan: {
+          solve: '<strong>Cách giải SCAN:</strong> 1) Quét hết các điểm theo chiều đã chọn (<em>Ngoài→Trong = trái→phải</em>; <em>Trong→Ngoài = phải→trái</em>) → 2) <strong>Chạm biên</strong> (0 hoặc max) → 3) Đảo chiều quét các điểm còn lại (không chạm biên nữa).',
+          help: {
+            badge: 'ĐĨA • SCAN', title: 'SCAN (Thuật toán Thang máy)', subtitle: 'Đi 1 chiều chạm biên rồi quay lại',
+            sections: [
+              { heading: 'Bản chất', tone: 'indigo', html: 'Đầu đọc đi theo 1 chiều đến tận biên đĩa (0 hoặc 199) rồi đảo chiều phục vụ ngược lại như thang máy.' },
+              { heading: 'Ưu điểm', tone: 'emerald', items: ['Không gây Starvation, ổn định và thông lượng cao khi tải đĩa lớn.'] },
+              { heading: 'Nhược điểm', tone: 'rose', items: ['Đi thừa ra tận biên đĩa dù không có yêu cầu; thời gian chờ giữa các vùng chưa đều.'] }
+            ]
+          }
+        },
+        cscan: {
+          solve: '<strong>Cách giải C-SCAN:</strong> 1) Quét theo chiều chọn đến <strong>chạm biên</strong> → 2) Nhảy thẳng về <strong>biên đối diện</strong> (không quét điểm nào trên đường về) → 3) Tiếp tục quét cùng chiều cũ.',
+          help: {
+            badge: 'ĐĨA • C-SCAN', title: 'C-SCAN (Circular SCAN)', subtitle: 'Quét vòng tròn 1 chiều cố định',
+            sections: [
+              { heading: 'Bản chất', tone: 'indigo', html: 'Chỉ phục vụ theo một chiều cố định; chạm biên thì quay thẳng về biên đầu kia rồi quét tiếp cùng chiều.' },
+              { heading: 'Ưu điểm', tone: 'emerald', items: ['Cung cấp <strong>thời gian chờ đồng đều hơn SCAN</strong>.'] },
+              { heading: 'Nhược điểm', tone: 'rose', items: ['Vẫn đi thừa ra cả 2 biên đĩa và tốn bước nhảy quay về không phục vụ yêu cầu nào.'] }
+            ]
+          }
+        },
+        look: {
+          solve: '<strong>Cách giải LOOK:</strong> Giống SCAN nhưng <strong>KHÔNG chạm biên</strong> — chỉ đi đến yêu cầu cuối cùng theo chiều hiện tại rồi quay đầu ngay.',
+          help: {
+            badge: 'ĐĨA • LOOK', title: 'LOOK', subtitle: 'Tối ưu của SCAN — Không đi thừa ra biên',
+            sections: [
+              { heading: 'Bản chất', tone: 'indigo', html: 'Quét theo chiều cho trước đến yêu cầu cuối cùng ở phía đó rồi đảo chiều ngay, không đi ra tận biên 0 hay 199.' },
+              { heading: 'Ưu điểm', tone: 'emerald', items: ['Tối ưu hơn SCAN vì <strong>loại bỏ quãng đường vô ích</strong> từ yêu cầu cuối ra biên đĩa.'] },
+              { heading: 'Nhược điểm', tone: 'rose', items: ['Thời gian chờ giữa các vùng vẫn chưa đồng đều bằng C-LOOK.'] }
+            ]
+          }
+        },
+        clook: {
+          solve: '<strong>Cách giải C-LOOK:</strong> Giống C-SCAN nhưng <strong>KHÔNG chạm biên</strong> — quét đến yêu cầu cuối, nhảy thẳng về yêu cầu xa nhất ở chiều ngược lại rồi quét tiếp cùng chiều.',
+          help: {
+            badge: 'ĐĨA • C-LOOK', title: 'C-LOOK (Circular LOOK)', subtitle: 'Tối ưu của C-SCAN — Không chạm biên & chờ đều',
+            sections: [
+              { heading: 'Bản chất', tone: 'indigo', html: 'Chỉ đi đến yêu cầu cuối theo chiều đang quét, sau đó quay về yêu cầu xa nhất ở đầu kia mà không đi thừa ra biên.' },
+              { heading: 'Ưu điểm', tone: 'emerald', items: ['Vừa <strong>loại bỏ quãng đường thừa ra biên</strong>, vừa giữ <strong>thời gian chờ đồng đều</strong>.'] },
+              { heading: 'Nhược điểm', tone: 'rose', items: ['Cài đặt phức tạp hơn FCFS/SCAN; vẫn có bước nhảy quay đầu.'] }
+            ]
+          }
+        }
+      };
+
       function rebuild() {
         stopTimer();
         saveDisk();
@@ -402,21 +414,12 @@
             ? 'd-algo px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-[#4f46e5] shadow-xs'
             : 'd-algo px-3 py-1.5 rounded-lg text-xs font-bold text-[#475569]';
         });
-        document.querySelectorAll('#disk-compare-tbody tr[data-algo-row]').forEach(tr => {
-          const active = tr.dataset.algoRow === algo;
-          tr.className = active
-            ? 'cursor-pointer transition bg-[#eef2ff]/80 font-medium'
-            : 'cursor-pointer transition hover:bg-[#f8fafc]';
-        });
+        const info = DISK_INFO[algo] || DISK_INFO.fcfs;
+        const gEl = document.getElementById('disk-solve-guide');
+        if (gEl) gEl.innerHTML = info.solve;
+        if (typeof window.setOsHelp === 'function') window.setOsHelp(info.help);
         renderChart();
       }
-
-      document.querySelectorAll('#disk-compare-tbody tr[data-algo-row]').forEach(tr => {
-        tr.addEventListener('click', () => {
-          const btn = document.querySelector(`.d-algo[data-algo="${tr.dataset.algoRow}"]`);
-          if (btn) btn.click();
-        });
-      });
 
       document.querySelectorAll('.d-algo').forEach(btn => {
         btn.addEventListener('click', () => {
